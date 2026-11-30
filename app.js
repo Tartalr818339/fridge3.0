@@ -1479,18 +1479,26 @@
   };
 
   let visionModelPromise = null;
-  // 模型权重约 17MB：优先走 jsDelivr CDN（国内速度远快于 GitHub Pages），失败再回退站点本地
-  const VISION_MODEL_LOCAL = './assets/model/model.json';
-  const VISION_MODEL_CDN = 'https://cdn.jsdelivr.net/gh/Tartalr818339/fridge3.0@main/assets/model/model.json';
+  let imagenetLabelsPromise = null;
+  // 本地小模型：MobileNetV1 0.25（约 1.9MB），秒级加载，无需云端
+  const SMALL_MODEL_URL = './assets/model-small/model.json';
+  const SMALL_MODEL_CDN = 'https://cdn.jsdelivr.net/gh/Tartalr818339/fridge3.0@main/assets/model-small/model.json';
+  const LABELS_URL = './assets/model-small/imagenet-labels.json';
   function loadVisionModel() {
-    if (!window.tf || !window.mobilenet) return Promise.reject(new Error('识别引擎未加载'));
+    if (!window.tf) return Promise.reject(new Error('识别引擎未加载'));
     if (!visionModelPromise) {
-      visionModelPromise = window.mobilenet
-        .load({ version: 1, alpha: 1.0, modelUrl: VISION_MODEL_CDN })
-        .catch(() => window.mobilenet.load({ version: 1, alpha: 1.0, modelUrl: VISION_MODEL_LOCAL }))
+      visionModelPromise = tf.loadLayersModel(SMALL_MODEL_URL)
+        .catch(() => tf.loadLayersModel(SMALL_MODEL_CDN))
         .catch(e => { visionModelPromise = null; throw e; });
     }
     return visionModelPromise;
+  }
+  function loadLabels() {
+    if (!imagenetLabelsPromise) {
+      imagenetLabelsPromise = fetch(LABELS_URL).then(r => r.json())
+        .catch(() => fetch('https://cdn.jsdelivr.net/gh/Tartalr818339/fridge3.0@main/assets/model-small/imagenet-labels.json').then(r => r.json()));
+    }
+    return imagenetLabelsPromise;
   }
 
   // 云端识别返回的中文词里，过滤掉明显不是食材的场景/容器词
@@ -1523,7 +1531,7 @@
   }
 
   async function recognizeViaLocal(files) {
-    const model = await loadVisionModel();
+    const [model, labels] = await Promise.all([loadVisionModel(), loadLabels()]);
     const names = [];
     for (const f of files) {
       const url = URL.createObjectURL(f);
@@ -1531,9 +1539,18 @@
         const img = await new Promise((res, rej) => {
           const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('图片读取失败')); im.src = url;
         });
-        const preds = await model.classify(img, 5);
-        preds.forEach(p => {
-          const label = String(p.className || '').toLowerCase().trim();
+        const logits = tf.tidy(() => {
+          let x = tf.browser.fromPixels(img).toFloat();
+          x = tf.image.resizeBilinear(x, [224, 224]);
+          x = x.div(127.5).sub(1).expandDims(0);
+          return model.predict(x);
+        });
+        const arr = await logits.data();
+        logits.dispose();
+        const top = Array.from(arr).map((v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        top.forEach(([idx, score]) => {
+          if (score < 0.01) return;
+          const label = String(labels[String(idx)] || '').split(',')[0].toLowerCase().trim();
           let cn = IMAGENET_FOOD[label];
           if (!cn) {
             const fallback = cnIngredient(label);
@@ -1558,7 +1575,7 @@
       shots.innerHTML = fileList.slice(0, 4).map(f => `<img src="${URL.createObjectURL(f)}" alt="食材照片" />`).join('');
     }
     const useCloud = !!(window.FRESH_VISION && window.FRESH_VISION.endpoint);
-    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${useCloud ? '正在联网识别…' : '正在准备识别模型…首次使用需下载模型，请稍候'}</div>`;
+    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${useCloud ? '正在联网识别…' : '正在识别照片…'}</div>`;
     try {
       let names;
       if (useCloud) {
@@ -2271,7 +2288,10 @@
   renderApp();
   // 页面加载时序：开场动画 → 新手教程 → 临期食材提醒（每次刷新都重播）
   initExperienceSequence();
-  // 后台空闲时预加载拍照识别模型，用户点「拍照识别」时即可秒出结果
-  if (window.requestIdleCallback) requestIdleCallback(() => { loadVisionModel().catch(() => {}); }, { timeout: 4000 });
-  else setTimeout(() => { loadVisionModel().catch(() => {}); }, 3000);
+  // 未启用云端识别时，后台空闲预加载本地小模型（1.9MB），点「拍照识别」即可秒出结果
+  if (!(window.FRESH_VISION && window.FRESH_VISION.endpoint)) {
+    const preload = () => { loadVisionModel().catch(() => {}); loadLabels().catch(() => {}); };
+    if (window.requestIdleCallback) requestIdleCallback(preload, { timeout: 4000 });
+    else setTimeout(preload, 3000);
+  }
 })();
