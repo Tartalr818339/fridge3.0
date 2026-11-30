@@ -22,7 +22,8 @@
     snow: svg('<path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5M12 2l-2 2m2-2 2 2m-2 18-2-2m2 2 2-2"/>', 18),
     fridge: svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M9 6v2M9 14v3"/>', 18),
     leaf: svg('<path d="M11 20A7 7 0 0 1 4 13c0-6 7-11 16-11 0 9-5 16-11 16z"/><path d="M4 20c3-5 8-9 14-11"/>', 18),
-    box: svg('<path d="m21 8-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', 18)
+    box: svg('<path d="m21 8-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', 18),
+    qr: svg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 19h2v2h-2z"/>', 22)
   };
 
   const appEl = $('#app-content');
@@ -164,6 +165,39 @@
       if (s.fridgeModel) STATE.fridgeModel = s.fridgeModel;
       if (typeof s.autoRestockAsked === 'boolean') STATE.autoRestockAsked = s.autoRestockAsked;
       if (s.appPage && PAGE_TITLES[s.appPage]) STATE.appPage = s.appPage;
+      return true;
+    } catch (e) { return false; }
+  }
+  function qrSnapshot() {
+    return {
+      v: 1,
+      items: ITEMS.map(i => [i.id, i.name, i.layer, i.quantity, i.unit, i.expiryDate, i.remainingDays, i.freshness, i.freshPct, i.source, i.icon || '', i.purchaseDate || '', i.photo || '']),
+      restock: STATE.restock.map(r => [r.id, r.name, r.suggestQty, r.unit, r.source, r.status]),
+      cart: STATE.cart.map(c => [c.sku, c.name, c.qty, c.price, c.selected, c.fromRestockId || '']),
+      checked: Array.from(STATE.checked),
+      device: { ...STATE.device },
+      expiryDay: STATE.expiryDay,
+      fridgeModel: STATE.fridgeModel,
+      autoRestockAsked: STATE.autoRestockAsked,
+      savedAt: Date.now(),
+    };
+  }
+  function applyQrState(s) {
+    if (!s || s.v !== 1) return false;
+    try {
+      if (Array.isArray(s.items)) {
+        ITEMS.length = 0;
+        s.items.forEach(a => ITEMS.push({ id: a[0], name: a[1], layer: a[2], quantity: a[3], unit: a[4],
+          expiryDate: a[5], remainingDays: a[6], freshness: a[7], freshPct: a[8], source: a[9],
+          icon: a[10] || '', purchaseDate: a[11] || '', photo: a[12] || '' }));
+      }
+      if (Array.isArray(s.restock)) STATE.restock = s.restock.map(a => ({ id: a[0], name: a[1], suggestQty: a[2], unit: a[3], source: a[4], status: a[5] }));
+      if (Array.isArray(s.cart)) STATE.cart = s.cart.map(a => ({ sku: a[0], name: a[1], qty: a[2], price: a[3], selected: a[4] !== false, fromRestockId: a[5] || '' }));
+      if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
+      if (s.device) STATE.device = { ...STATE.device, ...s.device };
+      if (typeof s.expiryDay === 'number') STATE.expiryDay = s.expiryDay;
+      if (s.fridgeModel) STATE.fridgeModel = s.fridgeModel;
+      if (typeof s.autoRestockAsked === 'boolean') STATE.autoRestockAsked = s.autoRestockAsked;
       return true;
     } catch (e) { return false; }
   }
@@ -684,6 +718,7 @@
       </div>
       <div class="setting-row"><span class="sr-ico">📶</span><div><div class="sr-title">Wi-Fi 连接</div><div class="sr-sub">${esc(d.wifi)} · 已配网</div></div><button class="mini-btn" data-action="go-pairing">重新配网</button></div>
       <div class="setting-row"><span class="sr-ico">📡</span><div><div class="sr-title">碰一碰</div><div class="sr-sub">${d.nfcBound ? '已开启 · 手机靠近冰箱感应区即可查看' : '未开启 · 请靠近冰箱感应区'}</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="nfc-scan">感应连接</button><div class="switch ${d.nfcBound ? 'on' : ''}" data-action="toggle-nfc"></div></div></div>
+      <div class="setting-row"><span class="sr-ico">▦</span><div><div class="sr-title">二维码同步</div><div class="sr-sub">和冰箱屏互传食材、购物车与设置</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="qr-export">生成码</button><button class="mini-btn" data-action="qr-import">扫码导入</button></div></div>
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
@@ -736,9 +771,48 @@
       </div></div>`;
     return true;
   }
-  function closeModal() { stopVoice(); modalRoot.innerHTML = ''; }
+  function closeModal() { stopVoice(); if (window.QRSync) QRSync.stop(); modalRoot.innerHTML = ''; }
 
   /* ============ 分区详情：只显示当前分区 ============ */
+  function showQrExport() {
+    if (!window.QRSync) { toast('二维码组件未加载'); return; }
+    let code;
+    try { code = QRSync.encode(qrSnapshot()); }
+    catch (e) { toast('生成同步码失败'); return; }
+    let svg = '';
+    try { svg = QRSync.makeSvg(code); }
+    catch (e) { svg = '<div class="qr-status">数据较多，请用下方同步码复制导入</div>'; }
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head"><div class="modal-icon">${ICON.qr}</div><div class="grow"><h3>同步二维码</h3><p>让冰箱屏扫描此码，导入手机数据</p></div><button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button></div>
+        <div class="qr-box">${svg}</div>
+        <textarea id="qr-text" class="qr-code" readonly>${esc(code)}</textarea>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-app-layer">关闭</button><button class="btn btn-primary grow" data-action="qr-copy">复制同步码</button></div>
+      </div>
+    </div>`;
+  }
+  function importQrCode(code) {
+    try {
+      const s = QRSync.decode(code);
+      if (!applyQrState(s)) throw new Error('数据无法应用');
+      closeModal();
+      if (ACCT && ACCT.current()) persistData();
+      renderApp(); toast('同步成功，数据已更新');
+    } catch (e) { toast('导入失败：' + (e.message || '同步码无效')); }
+  }
+  function showQrImport() {
+    if (!window.QRSync) { toast('二维码组件未加载'); return; }
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head"><div class="modal-icon">${ICON.qr}</div><div class="grow"><h3>扫码导入</h3><p>扫描冰箱屏生成的同步二维码</p></div><button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button></div>
+        <video id="qr-video" class="qr-video" playsinline></video>
+        <div id="qr-tip" class="qr-status">正在打开相机…</div>
+        <textarea id="qr-manual" class="qr-code" placeholder="也可以粘贴同步码"></textarea>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-app-layer">取消</button><button class="btn btn-primary grow" data-action="qr-import-text">粘贴导入</button></div>
+      </div>
+    </div>`;
+    QRSync.start($('#qr-video'), importQrCode, msg => { const t = $('#qr-tip'); if (t) t.textContent = msg; });
+  }
   function showAppLayerModal(layer) {
     const items = ITEMS.filter(i => i.layer === layer);
     const meta = LAYER_META[layer] || { temp: '' };
@@ -2311,6 +2385,18 @@
         closeModal(); return;
       }
       if (a === 'close-app-layer' || a === 'close-ai' || a === 'close-checkout') { aiResultSeq++; closeModal(); return; }
+      if (a === 'qr-export') { showQrExport(); return; }
+      if (a === 'qr-import') { showQrImport(); return; }
+      if (a === 'qr-copy') {
+        const t = $('#qr-text');
+        if (t) { t.select(); try { document.execCommand('copy'); toast('同步码已复制'); } catch (e) {} }
+        return;
+      }
+      if (a === 'qr-import-text') {
+        const t = $('#qr-manual');
+        if (t && t.value.trim()) importQrCode(t.value); else toast('请先粘贴同步码');
+        return;
+      }
       if (a === 'app-open-layer') { showAppLayerModal(actionEl.dataset.layer); return; }
       if (a === 'layer-view-all') { closeModal(); STATE.appPage = 'fridge'; renderApp(); return; }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
