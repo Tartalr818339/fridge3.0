@@ -702,3 +702,28 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 @media(max-height:860px) and (min-width:521px){
   .phone-frame{height:calc(100vh - 92px)}
 }
+
+/* ==================== 账号登录 ==================== */
+.auth-root{display:none;position:fixed;inset:0;z-index:9000;background:linear-gradient(160deg,#EAF6EF,#F7FBF8);align-items:center;justify-content:center;padding:20px}
+.auth-root.active{display:flex}
+.auth-card{width:100%;max-width:380px;background:#fff;border-radius:22px;padding:26px 22px 22px;box-shadow:0 12px 40px rgba(30,70,50,.14);text-align:center}
+.auth-logo{width:64px;height:64px;margin:0 auto 10px;border-radius:20px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;font-size:34px}
+.auth-card h1{font-size:24px;margin:0 0 6px;color:var(--ink)}
+.auth-card h1 span{font-size:16px;color:var(--green-deep);font-weight:600}
+.auth-sub{font-size:15px;color:var(--muted);margin:0 0 18px}
+.auth-tabs{display:flex;gap:8px;background:#F2F5F3;border-radius:10px;padding:4px;margin-bottom:16px}
+.auth-tab{flex:1;border:0;background:transparent;border-radius:8px;padding:8px 0;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.auth-tab.active{background:#fff;color:var(--green-deep);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.auth-field{text-align:left;margin-bottom:12px}
+.auth-field label{display:block;font-size:14px;color:var(--muted);margin-bottom:5px}
+.auth-field input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;outline:none;background:#fff}
+.auth-field input:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.auth-err{color:#D43838;font-size:14px;min-height:18px;text-align:left;margin-bottom:6px}
+.auth-tip{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5}
+
+.photo-source{display:flex;gap:12px;justify-content:center}
+.photo-source label{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 8px;cursor:pointer}
+.photo-source label p{margin:0;font-size:15px;color:var(--ink-2)}
+.bc-field{margin-bottom:10px;text-align:left}
+.bc-field label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.bc-field input,.bc-field select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;background:#fff}

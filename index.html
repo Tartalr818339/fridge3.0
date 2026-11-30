@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#123D28" />
   <title>鲜知 FreshSense 3.0 · 手机 App</title>
-  <link rel="stylesheet" href="./styles.css?v=81" />
+  <link rel="stylesheet" href="./styles.css?v=82" />
 </head>
 <body>
   <div class="app-stage">
@@ -30,6 +30,7 @@
   </div>
 
   <div id="modal-root"></div>
+  <div id="auth-root" class="auth-root"></div>
   <!-- 开场动画 / 新手引导容器：由 JS 注入内容，避免打乱主页面结构 -->
   <div id="intro-root"></div>
   <div id="tour-root"></div>
@@ -39,11 +40,15 @@
     // 云端拍照识别：填入 Cloudflare Worker 地址即可秒级识别（密钥在 Worker 环境变量，不暴露在网页）
     // 留空则自动使用浏览器本地模型兜底（首次需下载模型，较慢）
     window.FRESH_VISION = { endpoint: '' };
+    // 手机 ↔ 冰箱屏同步：填入 Cloudflare Worker 地址，两个项目填同一个地址；留空则关闭同步
+    window.FRESH_SYNC = { endpoint: '', device: 'fridge-home', role: 'phone' };
   </script>
   <script src="./assets/vendor/tf.min.js?v=1"></script>
   <script src="./assets/vendor/mobilenet.min.js?v=1"></script>
-  <script src="./icons.js?v=81"></script>
-  <script src="./data.js?v=81"></script>
-  <script src="./app.js?v=81"></script>
+  <script src="./account.js?v=82"></script>
+  <script src="./icons.js?v=82"></script>
+  <script src="./data.js?v=82"></script>
+  <script src="./sync.js?v=82"></script>
+  <script src="./app.js?v=82"></script>
 </body>
 </html>

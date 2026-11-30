@@ -32,16 +32,54 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}
+
+function sanitizeDevice(value) {
+  return String(value || 'fridge-home').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'fridge-home';
+}
+
+function safeParse(raw) {
+  try { return JSON.parse(raw); } catch (e) { return null; }
+}
+
 export default {
   async fetch(request, env) {
     const cors = {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
     };
     if (request.method === 'OPTIONS') return new Response('', { status: 204, headers: cors });
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, '');
+
+    if (path === '/api/state') {
+      if (!env.FRESH_STATE) return json({ error: 'Worker 未绑定 KV：FRESH_STATE' }, 500, cors);
+      const device = sanitizeDevice(url.searchParams.get('device') || 'fridge-home');
+      const key = 'device:' + device;
+      if (request.method === 'GET') {
+        const raw = await env.FRESH_STATE.get(key, 'text');
+        const state = raw ? safeParse(raw) : null;
+        return json({ state }, 200, cors);
+      }
+      if (request.method === 'PUT') {
+        let body;
+        try { body = await request.json(); } catch (e) { return json({ error: '请求体不是 JSON' }, 400, cors); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '状态格式无效' }, 400, cors);
+        const state = { ...body, device, savedAt: Date.now() };
+        await env.FRESH_STATE.put(key, JSON.stringify(state));
+        return json({ ok: true, savedAt: state.savedAt }, 200, cors);
+      }
+      return json({ error: 'method not allowed' }, 405, cors);
+    }
+
     if (request.method !== 'POST') {
-      return new Response(JSON.stringify({ error: 'method not allowed' }), { status: 405, headers: cors });
+      return json({ error: 'method not allowed' }, 405, cors);
     }
     try {
       if (!env.BAIDU_API_KEY || !env.BAIDU_SECRET_KEY) {

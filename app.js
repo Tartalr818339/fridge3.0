@@ -122,6 +122,147 @@
     get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
     set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* 隐私模式下忽略 */ } }
   };
+
+  /* ==================== 账号 / 数据持久化 ==================== */
+  const ACCT = window.FreshAccount || null;
+  let authMode = 'login';
+  let saveTimer = null;
+  let suppressSync = false;
+  function dataSnapshot() {
+    return {
+      items: ITEMS.map(x => ({ ...x })),
+      restock: STATE.restock.map(x => ({ ...x })),
+      cart: STATE.cart.map(x => ({ ...x })),
+      checked: Array.from(STATE.checked),
+      device: { ...STATE.device },
+      expiryDay: STATE.expiryDay,
+      fridgeModel: STATE.fridgeModel,
+      autoRestockAsked: STATE.autoRestockAsked,
+      appPage: STATE.appPage === 'login' ? 'home' : STATE.appPage,
+      savedAt: Date.now()
+    };
+  }
+  function persistData() {
+    if (!ACCT || !ACCT.current()) return;
+    const snap = dataSnapshot();
+    ACCT.save(snap);
+    if (!suppressSync && window.FreshSync && window.FreshSync.enabled) window.FreshSync.push(snap);
+  }
+  function schedulePersist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistData, 400);
+  }
+  function applySnapshot(s) {
+    if (!s) return false;
+    try {
+      if (Array.isArray(s.items)) { ITEMS.length = 0; s.items.forEach(x => ITEMS.push({ ...x })); }
+      if (Array.isArray(s.restock)) STATE.restock = s.restock.map(x => ({ ...x }));
+      if (Array.isArray(s.cart)) STATE.cart = s.cart.map(x => ({ ...x }));
+      if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
+      if (s.device) STATE.device = { ...STATE.device, ...s.device };
+      if (typeof s.expiryDay === 'number') STATE.expiryDay = s.expiryDay;
+      if (s.fridgeModel) STATE.fridgeModel = s.fridgeModel;
+      if (typeof s.autoRestockAsked === 'boolean') STATE.autoRestockAsked = s.autoRestockAsked;
+      if (s.appPage && PAGE_TITLES[s.appPage]) STATE.appPage = s.appPage;
+      return true;
+    } catch (e) { return false; }
+  }
+  function renderLogin() {
+    const root = $('#auth-root');
+    if (!root) return;
+    const hasUsers = ACCT && ACCT.exists();
+    const mode = authMode === 'register' || !hasUsers ? 'register' : 'login';
+    root.className = 'auth-root active';
+    root.innerHTML = `
+      <div class="auth-card">
+        <div class="auth-logo">🥬</div>
+        <h1>鲜知 <span>FreshSense</span></h1>
+        <p class="auth-sub">登录你的账号，冰箱数据自动保存</p>
+        <div class="auth-tabs">
+          <button class="auth-tab ${mode==='login'?'active':''}" data-auth-mode="login">登录</button>
+          <button class="auth-tab ${mode==='register'?'active':''}" data-auth-mode="register">注册</button>
+        </div>
+        <div class="auth-field"><label>用户名</label><input id="auth-user" autocomplete="username" placeholder="输入用户名" /></div>
+        <div class="auth-field"><label>密码</label><input id="auth-pass" type="password" autocomplete="current-password" placeholder="至少 4 位" /></div>
+        <div class="auth-err" id="auth-err"></div>
+        <button class="btn btn-primary btn-block" id="auth-submit">${mode==='login'?'登录':'注册并进入'}</button>
+        <div class="auth-tip">数据保存在本机浏览器，换设备不会同步</div>
+      </div>`;
+    const submit = () => {
+      const u = ($('#auth-user') && $('#auth-user').value) || '';
+      const p = ($('#auth-pass') && $('#auth-pass').value) || '';
+      const err = $('#auth-err');
+      let res;
+      if (mode === 'register') {
+        const loaded = ACCT.load();
+        res = ACCT.register(u, p);
+        if (res.ok && loaded) { applySnapshot(loaded); }
+      } else {
+        res = ACCT.login(u, p);
+        if (res.ok) applySnapshot(ACCT.load());
+      }
+      if (!res.ok) { if (err) err.textContent = res.msg; return; }
+      root.className = 'auth-root';
+      root.innerHTML = '';
+      persistData();
+      renderApp();
+      initExperienceSequence();
+    };
+    $('#auth-submit').addEventListener('click', submit);
+    root.querySelectorAll('[data-auth-mode]').forEach(b => b.addEventListener('click', () => {
+      authMode = b.dataset.authMode; renderLogin();
+    }));
+    const pass = $('#auth-pass');
+    if (pass) pass.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  }
+  function showLogin() { authMode = ACCT && ACCT.exists() ? 'login' : 'register'; renderLogin(); }
+
+  /* ==================== 设备联动（Web NFC + 跨标签页广播） ==================== */
+  const LINK_KEY = 'freshSense3.linkEvent';
+  function broadcastLink() {
+    try { localStorage.setItem(LINK_KEY, JSON.stringify({ at: Date.now(), from: 'phone', user: ACCT && ACCT.current() })); }
+    catch (e) {}
+  }
+  function handleLinkEvent(ev) {
+    if (ev.key !== LINK_KEY || !ev.newValue) return;
+    try {
+      const d = JSON.parse(ev.newValue);
+      if (!d || d.from !== 'phone' || Date.now() - d.at > 8000) return;
+    } catch (e) { return; }
+    STATE.appPage = 'nfc'; renderApp();
+    toast('手机已碰到冰箱，数据已同步');
+  }
+  async function startNfcScan() {
+    if (!('NDEFReader' in window)) {
+      broadcastLink();
+      toast('此浏览器不支持 NFC，已用模拟联动（其他标签页会收到）');
+      STATE.appPage = 'nfc'; renderApp();
+      return;
+    }
+    try {
+      toast('请把手机靠近冰箱的 NFC 感应区…');
+      const reader = new NDEFReader();
+      await reader.scan();
+      reader.addEventListener('reading', () => {
+        STATE.device.nfcBound = true;
+        STATE.appPage = 'nfc'; renderApp();
+        toast('碰一碰成功，已连接冰箱');
+      });
+    } catch (e) {
+      toast('NFC 不可用：' + (e.name === 'NotAllowedError' ? '未授权' : '请确认支持 NFC') + '，已用模拟联动');
+      broadcastLink();
+      STATE.appPage = 'nfc'; renderApp();
+    }
+  }
+
+  function doLogout() {
+    if (!ACCT) return;
+    persistData();
+    ACCT.logout();
+    STATE.appPage = 'home';
+    showLogin();
+    toast('已退出登录');
+  }
   function todayKey() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -192,6 +333,7 @@
 
   function renderApp() {
     const page = STATE.appPage;
+    if (!tourSnapshot && ACCT && ACCT.current()) schedulePersist();
     if (page !== 'restock' && page !== 'cart' && cartManageMode) cartManageMode = false;
     const pageChanged = lastPage !== page;
     let html = '';
@@ -534,9 +676,10 @@
         </div>
       </div>
       <div class="setting-row"><span class="sr-ico">📶</span><div><div class="sr-title">Wi-Fi 连接</div><div class="sr-sub">${esc(d.wifi)} · 已配网</div></div><button class="mini-btn" data-action="go-pairing">重新配网</button></div>
-      <div class="setting-row"><span class="sr-ico">📡</span><div><div class="sr-title">碰一碰</div><div class="sr-sub">${d.nfcBound ? '已开启 · 手机靠近冰箱感应区即可查看' : '未开启 · 请靠近冰箱感应区'}</div></div><div class="switch ${d.nfcBound ? 'on' : ''}" data-action="toggle-nfc"></div></div>
+      <div class="setting-row"><span class="sr-ico">📡</span><div><div class="sr-title">碰一碰</div><div class="sr-sub">${d.nfcBound ? '已开启 · 手机靠近冰箱感应区即可查看' : '未开启 · 请靠近冰箱感应区'}</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="nfc-scan">感应连接</button><div class="switch ${d.nfcBound ? 'on' : ''}" data-action="toggle-nfc"></div></div></div>
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
-      <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>`;
+      <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
+      <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
 
   function emojiFor(name) {
@@ -1416,11 +1559,28 @@
   function addPanelHtml() {
     if (addMode === 'photo') {
       return `<div class="add-camera">
-          <label for="af-photos"><span class="ac-orb">${dishIcon('📷')}</span><p>上传食材照片，本地 AI 自动识别后入库</p></label>
+          <div class="photo-source">
+            <label for="af-photos"><span class="ac-orb">${dishIcon('📷')}</span><p>拍照识别</p></label>
+            <label for="af-library"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册导入</p></label>
+          </div>
           <input type="file" id="af-photos" accept="image/*" capture="environment" multiple />
+          <input type="file" id="af-library" accept="image/*" multiple />
           <div class="photo-shots" id="photo-shots"></div>
         </div>
-        <div class="photo-fallback">识别模型较大、网络慢时可<a data-action="add-tab" data-mode="manual">手动录入</a>，也能在手动页点话筒说出来</div>
+        <div class="photo-fallback">也可以<a data-action="add-tab" data-mode="package">扫包装条码</a>自动填名字和保质期，或<a data-action="add-tab" data-mode="manual">手动录入</a></div>
+        <div class="add-preview" id="ap-preview"></div>`;
+    }
+    if (addMode === 'package') {
+      return `<div class="add-camera">
+          <div class="photo-source">
+            <label for="af-barcode"><span class="ac-orb">${dishIcon('📊')}</span><p>扫描包装条码</p></label>
+            <label for="af-barcode-photo"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册里的条码</p></label>
+          </div>
+          <input type="file" id="af-barcode" accept="image/*" capture="environment" />
+          <input type="file" id="af-barcode-photo" accept="image/*" />
+          <div class="photo-shots" id="photo-shots"></div>
+        </div>
+        <div class="photo-fallback">扫商品条形码自动带出名称和保质期；查不到可<a data-action="add-tab" data-mode="manual">手动录入</a></div>
         <div class="add-preview" id="ap-preview"></div>`;
     }
     if (addMode === 'manual' && addBatch) return batchPanel();
@@ -1447,13 +1607,14 @@
     return batchPanel();
   }
   function addSubtitle() {
-    if (addMode === 'photo') return '上传 1 张或多张照片，自动识别入库';
+    if (addMode === 'photo') return '拍照或从相册导入，AI 自动识别入库';
+    if (addMode === 'package') return '扫包装条码，自动识别名称和保质期';
     if (addMode === 'manual' && addBatch) return '一次记多件，确认后一起入库';
     if (addMode === 'manual') return '手动填写，也可以点话筒说出来';
     return '说一句或写一句，自动拆成食材';
   }
   function addPrimaryLabel() {
-    if (addMode === 'photo') return '识别并入库';
+    if (addMode === 'photo' || addMode === 'package') return '识别并入库';
     return (addMode === 'text' || (addMode === 'manual' && addBatch)) ? '识别食材' : '确认添加';
   }
   // ImageNet 标签 → 中文食材（MobileNet 在浏览器本地推理，识别结果按此表映射）
@@ -1563,6 +1724,79 @@
     return names.slice(0, 8);
   }
 
+  // ---------------- 包装条码识别 ----------------
+  let barcodeState = null; // { name, days, layer, icon }
+  async function detectBarcode(img) {
+    const Detector = window.BarcodeDetector;
+    if (!Detector) return null;
+    try {
+      const detector = new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] });
+      const codes = await detector.detect(img);
+      return codes && codes.length ? String(codes[0].rawValue || '').trim() : null;
+    } catch (e) { return null; }
+  }
+  function guessShelfDaysProduct(name, categories) {
+    const s = String(name || '') + ' ' + String(categories || '');
+    if (/奶|酸奶|milk|yogurt/i.test(s)) return 7;
+    if (/肉|鸡|牛|猪|fish|鱼|meat|chicken|beef/i.test(s)) return 3;
+    if (/菜|果|salad|fruit|vegetable/i.test(s)) return 7;
+    if (/面包|蛋糕|bread|bakery/i.test(s)) return 5;
+    if (/水|饮料|drink|water|juice/i.test(s)) return 30;
+    if (/罐头|饼|干|零食|biscuit|snack|cereal/i.test(s)) return 90;
+    return 30;
+  }
+  async function lookupBarcode(code) {
+    try {
+      const url = 'https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(code) + '?fields=product_name,product_name_zh,categories,quantity,image_front_url';
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const p = data && data.product;
+      if (!p || data.status === 0) return null;
+      return {
+        name: String(p.product_name_zh || p.product_name || '').trim(),
+        categories: String(p.categories || ''),
+        quantity: String(p.quantity || '')
+      };
+    } catch (e) { return null; }
+  }
+  function renderBarcodeResult(info) {
+    const pv = $('#ap-preview'); if (!pv) return;
+    pv.style.display = 'block';
+    const name = (info && info.name) || '';
+    const days = info && info.days ? info.days : guessShelfDaysProduct(name, info && info.categories);
+    barcodeState = { name, days, layer: info && info.layer ? info.layer : defaultLayerForFood(name), icon: info && info.icon ? info.icon : '📦' };
+    pv.innerHTML = `
+      <div style="font-size:15px;color:var(--muted);margin-bottom:8px">${info && info.found ? '✅ 已识别商品，请核对信息' : '⚠️ 没查到商品，请手动填写'}</div>
+      <div class="bc-field"><label>名称</label><input id="bc-name" value="${esc(name)}" placeholder="商品名称" /></div>
+      <div class="bc-field"><label>保质期（天）</label><input id="bc-days" type="number" min="1" value="${days}" /></div>
+      <div class="bc-field"><label>存放位置</label><select id="bc-layer">${currentLayers().map(l => `<option value="${esc(l)}" ${l===barcodeState.layer?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+      <div style="font-size:13px;color:var(--muted);margin-top:6px">信息来自 Open Food Facts，保质期是按品类估算，请按包装实际修改。</div>`;
+    pv.dataset.barcodeReady = '1';
+  }
+  async function recognizeBarcodeFile(file) {
+    const pv = $('#ap-preview'); if (!pv) return;
+    const shots = $('#photo-shots');
+    pv.style.display = 'block';
+    delete pv.dataset.barcodeReady;
+    if (shots) shots.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="包装照片" />`;
+    pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在识别包装条码…</div>';
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('图片读取失败')); im.src = url; });
+      const code = await detectBarcode(img);
+      URL.revokeObjectURL(url);
+      if (!code) { renderBarcodeResult({ found: false }); toast('没识别到条码，请手动填写'); return; }
+      const info = await lookupBarcode(code);
+      if (!info || !info.name) { renderBarcodeResult({ found: false }); toast('没查到该商品，请手动填写'); return; }
+      renderBarcodeResult({ ...info, found: true });
+      toast('识别成功，请核对信息');
+    } catch (e) {
+      pv.innerHTML = '';
+      toast('识别失败：' + (e.message || '请重试'));
+    }
+  }
+
   async function recognizePhotos(files) {
     const pv = $('#ap-preview'); if (!pv) return;
     const shots = $('#photo-shots');
@@ -1598,6 +1832,14 @@
     if (addMode === 'photo') {
       const files = $('#af-photos');
       if (files) files.addEventListener('change', () => recognizePhotos(files.files));
+      const lib = $('#af-library');
+      if (lib) lib.addEventListener('change', () => recognizePhotos(lib.files));
+    }
+    if (addMode === 'package') {
+      const cam = $('#af-barcode');
+      if (cam) cam.addEventListener('change', () => { if (cam.files[0]) recognizeBarcodeFile(cam.files[0]); });
+      const lib = $('#af-barcode-photo');
+      if (lib) lib.addEventListener('change', () => { if (lib.files[0]) recognizeBarcodeFile(lib.files[0]); });
     }
   }
   function renderAddPanel() {
@@ -1630,6 +1872,7 @@
         <div class="add-tabs">
           <button class="add-tab ${addMode==='manual'?'active':''}" data-action="add-tab" data-mode="manual">${dishIcon('✍️')} 手动<i>推荐</i></button>
           <button class="add-tab ${addMode==='photo'?'active':''}" data-action="add-tab" data-mode="photo">${dishIcon('📷')} 拍照识别</button>
+          <button class="add-tab ${addMode==='package'?'active':''}" data-action="add-tab" data-mode="package">${dishIcon('📊')} 扫包装</button>
         </div>
         ${addMode === 'manual' ? `<div class="batch-toggle">
           <button class="batch-seg ${!addBatch?'active':''}" data-action="add-batch" data-batch="single">单件</button>
@@ -1675,6 +1918,18 @@
       if (!names.length) { toast('没有可入库的识别结果'); return; }
       const added = names.map(name => addNewItem(name, 1, '份', defaultLayerForFood(name), 7, true));
       closeModal(); announceAdded(added);
+      return;
+    }
+    if (addMode === 'package') {
+      const pv = $('#ap-preview');
+      if (!pv || !pv.dataset.barcodeReady) { toast('请先扫描包装条码'); return; }
+      const name = (($('#bc-name') && $('#bc-name').value) || '').trim();
+      const days = +($('#bc-days') && $('#bc-days').value || 30);
+      const layer = ($('#bc-layer') && $('#bc-layer').value) || defaultLayerForFood(name);
+      if (!name) { toast('请填写商品名称'); return; }
+      const added = addNewItem(name, 1, '份', layer, days > 0 ? days : 30, true);
+      barcodeState = null;
+      closeModal(); announceAdded(added ? [added] : []);
       return;
     }
     if (addMode === 'text') {
@@ -2052,6 +2307,7 @@
       if (a === 'app-open-layer') { showAppLayerModal(actionEl.dataset.layer); return; }
       if (a === 'layer-view-all') { closeModal(); STATE.appPage = 'fridge'; renderApp(); return; }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
+      if (a === 'logout') { doLogout(); return; }
       if (a === 'fridge-model-photo') {
         showFridgeModelModal();
         const file = $('#model-photo');
@@ -2152,6 +2408,7 @@
       }
       if (a === 'go-pairing') { showPairGuide(); return; }
       if (a === 'toggle-nfc') { STATE.device.nfcBound = !STATE.device.nfcBound; renderApp(); toast(STATE.device.nfcBound ? '碰一碰已开启' : '碰一碰已关闭'); return; }
+      if (a === 'nfc-scan') { startNfcScan(); return; }
       if (a === 'toggle-check') {
         const id = actionEl.dataset.id;
         if (STATE.checked.has(id)) STATE.checked.delete(id); else STATE.checked.add(id);
@@ -2285,9 +2542,16 @@
       if (sku) addToCart(sku, r.id);
     });
   }
+  window.addEventListener('storage', handleLinkEvent);
   renderApp();
-  // 页面加载时序：开场动画 → 新手教程 → 临期食材提醒（每次刷新都重播）
-  initExperienceSequence();
+  // 先判断登录态：已登录→恢复数据并进入；未登录→显示登录界面
+  if (ACCT && ACCT.current()) {
+    const saved = ACCT.load();
+    if (saved) applySnapshot(saved);
+    initExperienceSequence();
+  } else {
+    showLogin();
+  }
   // 未启用云端识别时，后台空闲预加载本地小模型（1.9MB），点「拍照识别」即可秒出结果
   if (!(window.FRESH_VISION && window.FRESH_VISION.endpoint)) {
     const preload = () => { loadVisionModel().catch(() => {}); loadLabels().catch(() => {}); };
