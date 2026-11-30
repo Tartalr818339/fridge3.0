@@ -4,8 +4,14 @@
     return LZString.compressToEncodedURIComponent(JSON.stringify(state));
   }
 
+  function encodeFast(groups) {
+    return 'FS1|' + groups.map(group => group.map(row => row.join('*')).join(';')).join('|');
+  }
+
   function decode(code) {
-    const raw = LZString.decompressFromEncodedURIComponent(String(code || '').trim());
+    const text = String(code || '').trim();
+    if (text.startsWith('FS1|')) return { v: 1, fast: true, raw: text };
+    const raw = LZString.decompressFromEncodedURIComponent(text);
     if (!raw) throw new Error('同步码格式不正确');
     const state = JSON.parse(raw);
     if (!state || state.v !== 1) throw new Error('同步码版本不兼容');
@@ -69,5 +75,5 @@
       .catch(e => onError('无法打开相机：' + (e && e.message ? e.message : '请检查权限')));
   }
 
-  window.QRSync = { encode, decode, makeSvg, start, stop };
+  window.QRSync = { encode, encodeFast, decode, makeSvg, start, stop };
 })();

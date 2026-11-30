@@ -168,6 +168,38 @@
       return true;
     } catch (e) { return false; }
   }
+  let qrFullMode = false;
+  function fastQrCode() {
+    const items = ITEMS.map(i => [i.name, i.quantity, i.unit, Math.max(0, Number(i.remainingDays) || 7)]);
+    const cart = STATE.cart.map(c => [c.sku || '', c.qty]);
+    return QRSync.encodeFast([items, cart]);
+  }
+  function applyFastQrCode(raw) {
+    const parts = String(raw || '').split('|');
+    if (parts[0] !== 'FS1') return false;
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    ITEMS.length = 0;
+    (parts[1] || '').split(';').filter(Boolean).forEach(row => {
+      const a = row.split('*');
+      const name = a[0];
+      if (!name) return;
+      const days = Math.max(0, Number(a[3]) || 7);
+      const d = new Date(TODAY); d.setDate(d.getDate() + days);
+      ITEMS.push({ id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name,
+        icon: iconForFood(name), layer: defaultLayerForFood(name), purchaseDate: TODAY, expiryDate: iso(d),
+        remainingDays: days, freshness: days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green',
+        freshPct: days <= 1 ? 15 : days === 2 ? 40 : 90,
+        quantity: Number(a[1]) || 1, unit: a[2] || '份', source: '二维码同步' });
+    });
+    STATE.cart = (parts[2] || '').split(';').filter(Boolean).map(row => {
+      const a = row.split('*');
+      const sku = a[0];
+      const prod = sku ? PRODUCTS.find(x => x.sku === sku) : null;
+      if (!prod) return null;
+      return { sku, name: prod.name, price: prod.price, qty: Math.max(1, Number(a[1]) || 1), selected: true, fromRestockId: '' };
+    }).filter(Boolean);
+    return true;
+  }
   function qrSnapshot() {
     return {
       v: 1,
@@ -721,6 +753,7 @@
       <div class="setting-row"><span class="sr-ico">▦</span><div><div class="sr-title">二维码同步</div><div class="sr-sub">和冰箱屏互传食材、购物车与设置</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="qr-export">生成码</button><button class="mini-btn" data-action="qr-import">扫码导入</button></div></div>
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
+      <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
 
@@ -777,24 +810,25 @@
   function showQrExport() {
     if (!window.QRSync) { toast('二维码组件未加载'); return; }
     let code;
-    try { code = QRSync.encode(qrSnapshot()); }
+    try { code = qrFullMode ? QRSync.encode(qrSnapshot()) : fastQrCode(); }
     catch (e) { toast('生成同步码失败'); return; }
     let svg = '';
     try { svg = QRSync.makeSvg(code); }
     catch (e) { svg = '<div class="qr-status">数据较多，请用下方同步码复制导入</div>'; }
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
-        <div class="modal-head"><div class="modal-icon">${ICON.qr}</div><div class="grow"><h3>同步二维码</h3><p>让冰箱屏扫描此码，导入手机数据</p></div><button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button></div>
+        <div class="modal-head"><div class="modal-icon">${ICON.qr}</div><div class="grow"><h3>同步二维码</h3><p>${qrFullMode ? '完整状态：包含食材、购物车与设置' : '快速同步：只传食材和购物车，代码更短'}</p></div><button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button></div>
         <div class="qr-box">${svg}</div>
         <textarea id="qr-text" class="qr-code" readonly>${esc(code)}</textarea>
-        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-app-layer">关闭</button><button class="btn btn-primary grow" data-action="qr-copy">复制同步码</button></div>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="qr-toggle-full">${qrFullMode ? '切换快速' : '完整同步'}</button><button class="btn btn-ghost grow" data-action="close-app-layer">关闭</button><button class="btn btn-primary grow" data-action="qr-copy">复制</button></div>
       </div>
     </div>`;
   }
   function importQrCode(code) {
     try {
       const s = QRSync.decode(code);
-      if (!applyQrState(s)) throw new Error('数据无法应用');
+      const ok = s.fast ? applyFastQrCode(s.raw) : applyQrState(s);
+      if (!ok) throw new Error('数据无法应用');
       closeModal();
       if (ACCT && ACCT.current()) persistData();
       renderApp(); toast('同步成功，数据已更新');
@@ -2385,7 +2419,8 @@
         closeModal(); return;
       }
       if (a === 'close-app-layer' || a === 'close-ai' || a === 'close-checkout') { aiResultSeq++; closeModal(); return; }
-      if (a === 'qr-export') { showQrExport(); return; }
+      if (a === 'qr-export') { qrFullMode = false; showQrExport(); return; }
+      if (a === 'qr-toggle-full') { qrFullMode = !qrFullMode; showQrExport(); return; }
       if (a === 'qr-import') { showQrImport(); return; }
       if (a === 'qr-copy') {
         const t = $('#qr-text');
@@ -2401,6 +2436,13 @@
       if (a === 'layer-view-all') { closeModal(); STATE.appPage = 'fridge'; renderApp(); return; }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
       if (a === 'logout') { doLogout(); return; }
+      if (a === 'toggle-lang') {
+        const next = window.I18n && window.I18n.getLang() === 'en' ? 'zh' : 'en';
+        if (window.I18n) window.I18n.setLang(next);
+        renderApp();
+        toast(next === 'en' ? 'Switched to English' : '已切换为中文');
+        return;
+      }
       if (a === 'fridge-model-photo') {
         showFridgeModelModal();
         const file = $('#model-photo');
