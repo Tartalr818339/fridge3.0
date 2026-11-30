@@ -5,7 +5,7 @@
 (function (global) {
   const USERS_KEY = 'freshSense3.users';
   const SESSION_KEY = 'freshSense3.session';
-  const DATA_PREFIX = 'freshSense3.data.';
+  const DATA_PREFIX = 'freshSense3.data.v2.';
 
   function read(key, fallback) {
     try { const v = localStorage.getItem(key); return v != null ? JSON.parse(v) : fallback; }

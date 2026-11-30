@@ -31,29 +31,29 @@ const FRESHNESS = {
   red: { key: 'red', label: '还剩 1 天', color: '#E5484D', soft: '#FDECEC', note: '红 = 还剩 1 天 / 已过期' }
 };
 
-// 参考日：2025-06-06（演示数据中的剩余天数以此为准）
-const TODAY = '2025-06-06';
+// 参考日：2026-06-06（演示数据中的剩余天数以此为准）
+const TODAY = '2026-06-06';
 
 const ITEMS = [
-  { id: 'it-01', name: '鲜鸡蛋', icon: '🥚', photo: './assets/food/eggs.png', layer: '冷藏室中层', purchaseDate: '2025-06-01', expiryDate: '2025-06-10', remainingDays: 4, freshness: 'green', freshPct: 55, quantity: 6, unit: '枚', source: '手动录入' },
-  { id: 'it-02', name: '全脂牛奶', icon: '🥛', photo: './assets/food/milk.png', layer: '冷藏室中层', purchaseDate: '2025-05-30', expiryDate: '2025-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 38, quantity: 1, unit: '盒', source: 'NFC 碰一碰' },
-  { id: 'it-03', name: '原味酸奶', icon: '🥣', photo: './assets/food/yogurt.png', layer: '冷藏室上层', purchaseDate: '2025-05-31', expiryDate: '2025-06-07', remainingDays: 1, freshness: 'red', freshPct: 18, quantity: 2, unit: '杯', source: '手动录入' },
-  { id: 'it-04', name: '三文鱼', icon: '🐟', photo: './assets/food/salmon.png', layer: '冷藏室下层', purchaseDate: '2025-06-04', expiryDate: '2025-06-07', remainingDays: 1, freshness: 'red', freshPct: 15, quantity: 1, unit: '块', source: 'NFC 碰一碰' },
-  { id: 'it-05', name: '西兰花', icon: '🥦', photo: './assets/food/broccoli.png', layer: '果蔬抽屉', purchaseDate: '2025-06-02', expiryDate: '2025-06-12', remainingDays: 6, freshness: 'green', freshPct: 78, quantity: 1, unit: '颗', source: '手动录入' },
-  { id: 'it-06', name: '番茄', icon: '🍅', photo: './assets/food/tomato.png', layer: '果蔬抽屉', purchaseDate: '2025-06-03', expiryDate: '2025-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 42, quantity: 4, unit: '个', source: '手动录入' },
-  { id: 'it-07', name: '吐司面包', icon: '🍞', photo: './assets/food/bread.png', layer: '冷藏室上层', purchaseDate: '2025-06-05', expiryDate: '2025-06-13', remainingDays: 7, freshness: 'green', freshPct: 85, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
-  { id: 'it-08', name: '豆腐', icon: '🧈', photo: './assets/food/tofu.png', layer: '冷藏室下层', purchaseDate: '2025-06-03', expiryDate: '2025-06-09', remainingDays: 3, freshness: 'green', freshPct: 60, quantity: 2, unit: '盒', source: '手动录入' },
-  { id: 'it-09', name: '鸡胸肉', icon: '🍗', layer: '冷藏室下层', purchaseDate: '2025-06-05', expiryDate: '2025-06-07', remainingDays: 1, freshness: 'red', freshPct: 14, quantity: 1, unit: '块', source: 'NFC 碰一碰' },
-  { id: 'it-10', name: '奶酪', icon: '🧀', layer: '冷藏室上层', purchaseDate: '2025-06-01', expiryDate: '2025-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 40, quantity: 1, unit: '盒', source: '手动录入' },
-  { id: 'it-11', name: '红苹果', icon: '🍎', layer: '果蔬抽屉', purchaseDate: '2025-06-02', expiryDate: '2025-06-15', remainingDays: 9, freshness: 'green', freshPct: 88, quantity: 5, unit: '个', source: '手动录入' },
-  { id: 'it-12', name: '胡萝卜', icon: '🥕', layer: '果蔬抽屉', purchaseDate: '2025-06-04', expiryDate: '2025-06-11', remainingDays: 5, freshness: 'green', freshPct: 70, quantity: 3, unit: '根', source: '手动录入' },
-  { id: 'it-13', name: '生菜', icon: '🥬', layer: '果蔬抽屉', purchaseDate: '2025-06-04', expiryDate: '2025-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 42, quantity: 1, unit: '颗', source: '手动录入' },
-  { id: 'it-14', name: '香肠', icon: '🌭', layer: '冷藏室中层', purchaseDate: '2025-06-02', expiryDate: '2025-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 38, quantity: 2, unit: '根', source: '手动录入' },
-  { id: 'it-15', name: '蓝莓', icon: '🫐', layer: '果蔬抽屉', purchaseDate: '2025-06-05', expiryDate: '2025-06-12', remainingDays: 6, freshness: 'green', freshPct: 76, quantity: 2, unit: '盒', source: 'NFC 碰一碰' },
-  { id: 'it-16', name: '橙汁', icon: '🧃', layer: '冷藏室上层', purchaseDate: '2025-06-04', expiryDate: '2025-06-13', remainingDays: 7, freshness: 'green', freshPct: 82, quantity: 1, unit: '瓶', source: '手动录入' },
-  { id: 'it-17', name: '速冻水饺', icon: '🥟', layer: '冷冻室', purchaseDate: '2025-05-20', expiryDate: '2025-08-20', remainingDays: 75, freshness: 'green', freshPct: 95, quantity: 1, unit: '袋', source: '手动录入' },
-  { id: 'it-18', name: '冷冻西兰花', icon: '🥦', layer: '冷冻室', purchaseDate: '2025-05-25', expiryDate: '2025-08-25', remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
-  { id: 'it-19', name: '冰淇淋', icon: '🍦', layer: '冷冻室', purchaseDate: '2025-06-01', expiryDate: '2025-09-01', remainingDays: 87, freshness: 'green', freshPct: 98, quantity: 2, unit: '盒', source: '手动录入' }
+  { id: 'it-01', name: '鲜鸡蛋', icon: '🥚', photo: './assets/food/eggs.png', layer: '冷藏室中层', purchaseDate: '2026-06-01', expiryDate: '2026-06-10', remainingDays: 4, freshness: 'green', freshPct: 55, quantity: 6, unit: '枚', source: '手动录入' },
+  { id: 'it-02', name: '全脂牛奶', icon: '🥛', photo: './assets/food/milk.png', layer: '冷藏室中层', purchaseDate: '2026-05-30', expiryDate: '2026-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 38, quantity: 1, unit: '盒', source: 'NFC 碰一碰' },
+  { id: 'it-03', name: '原味酸奶', icon: '🥣', photo: './assets/food/yogurt.png', layer: '冷藏室上层', purchaseDate: '2026-05-31', expiryDate: '2026-06-07', remainingDays: 1, freshness: 'red', freshPct: 18, quantity: 2, unit: '杯', source: '手动录入' },
+  { id: 'it-04', name: '三文鱼', icon: '🐟', photo: './assets/food/salmon.png', layer: '冷藏室下层', purchaseDate: '2026-06-04', expiryDate: '2026-06-07', remainingDays: 1, freshness: 'red', freshPct: 15, quantity: 1, unit: '块', source: 'NFC 碰一碰' },
+  { id: 'it-05', name: '西兰花', icon: '🥦', photo: './assets/food/broccoli.png', layer: '果蔬抽屉', purchaseDate: '2026-06-02', expiryDate: '2026-06-12', remainingDays: 6, freshness: 'green', freshPct: 78, quantity: 1, unit: '颗', source: '手动录入' },
+  { id: 'it-06', name: '番茄', icon: '🍅', photo: './assets/food/tomato.png', layer: '果蔬抽屉', purchaseDate: '2026-06-03', expiryDate: '2026-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 42, quantity: 4, unit: '个', source: '手动录入' },
+  { id: 'it-07', name: '吐司面包', icon: '🍞', photo: './assets/food/bread.png', layer: '冷藏室上层', purchaseDate: '2026-06-05', expiryDate: '2026-06-13', remainingDays: 7, freshness: 'green', freshPct: 85, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
+  { id: 'it-08', name: '豆腐', icon: '🧈', photo: './assets/food/tofu.png', layer: '冷藏室下层', purchaseDate: '2026-06-03', expiryDate: '2026-06-09', remainingDays: 3, freshness: 'green', freshPct: 60, quantity: 2, unit: '盒', source: '手动录入' },
+  { id: 'it-09', name: '鸡胸肉', icon: '🍗', layer: '冷藏室下层', purchaseDate: '2026-06-05', expiryDate: '2026-06-07', remainingDays: 1, freshness: 'red', freshPct: 14, quantity: 1, unit: '块', source: 'NFC 碰一碰' },
+  { id: 'it-10', name: '奶酪', icon: '🧀', layer: '冷藏室上层', purchaseDate: '2026-06-01', expiryDate: '2026-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 40, quantity: 1, unit: '盒', source: '手动录入' },
+  { id: 'it-11', name: '红苹果', icon: '🍎', layer: '果蔬抽屉', purchaseDate: '2026-06-02', expiryDate: '2026-06-15', remainingDays: 9, freshness: 'green', freshPct: 88, quantity: 5, unit: '个', source: '手动录入' },
+  { id: 'it-12', name: '胡萝卜', icon: '🥕', layer: '果蔬抽屉', purchaseDate: '2026-06-04', expiryDate: '2026-06-11', remainingDays: 5, freshness: 'green', freshPct: 70, quantity: 3, unit: '根', source: '手动录入' },
+  { id: 'it-13', name: '生菜', icon: '🥬', layer: '果蔬抽屉', purchaseDate: '2026-06-04', expiryDate: '2026-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 42, quantity: 1, unit: '颗', source: '手动录入' },
+  { id: 'it-14', name: '香肠', icon: '🌭', layer: '冷藏室中层', purchaseDate: '2026-06-02', expiryDate: '2026-06-08', remainingDays: 2, freshness: 'yellow', freshPct: 38, quantity: 2, unit: '根', source: '手动录入' },
+  { id: 'it-15', name: '蓝莓', icon: '🫐', layer: '果蔬抽屉', purchaseDate: '2026-06-05', expiryDate: '2026-06-12', remainingDays: 6, freshness: 'green', freshPct: 76, quantity: 2, unit: '盒', source: 'NFC 碰一碰' },
+  { id: 'it-16', name: '橙汁', icon: '🧃', layer: '冷藏室上层', purchaseDate: '2026-06-04', expiryDate: '2026-06-13', remainingDays: 7, freshness: 'green', freshPct: 82, quantity: 1, unit: '瓶', source: '手动录入' },
+  { id: 'it-17', name: '速冻水饺', icon: '🥟', layer: '冷冻室', purchaseDate: '2026-05-20', expiryDate: '2026-08-20', remainingDays: 75, freshness: 'green', freshPct: 95, quantity: 1, unit: '袋', source: '手动录入' },
+  { id: 'it-18', name: '冷冻西兰花', icon: '🥦', layer: '冷冻室', purchaseDate: '2026-05-25', expiryDate: '2026-08-25', remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
+  { id: 'it-19', name: '冰淇淋', icon: '🍦', layer: '冷冻室', purchaseDate: '2026-06-01', expiryDate: '2026-09-01', remainingDays: 87, freshness: 'green', freshPct: 98, quantity: 2, unit: '盒', source: '手动录入' }
 ];
 
 const ITEMS_INITIAL = ITEMS.map(x => ({ ...x }));

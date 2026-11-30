@@ -167,6 +167,13 @@
       return true;
     } catch (e) { return false; }
   }
+  function applyRemoteState(s) {
+    if (!applySnapshot(s)) return;
+    if (window.FreshSync) window.FreshSync.markApplied(s);
+    suppressSync = true;
+    renderApp();
+    setTimeout(() => { suppressSync = false; }, 900);
+  }
   function renderLogin() {
     const root = $('#auth-root');
     if (!root) return;
@@ -2549,6 +2556,17 @@
     const saved = ACCT.load();
     if (saved) applySnapshot(saved);
     initExperienceSequence();
+    if (window.FreshSync && window.FreshSync.enabled) {
+      window.FreshSync.pull().then(remote => {
+        if (remote && (!saved || (remote.savedAt || 0) > (saved.savedAt || 0))) {
+          applyRemoteState(remote);
+        } else {
+          if (remote) window.FreshSync.markApplied(remote);
+          window.FreshSync.push(dataSnapshot());
+        }
+        window.FreshSync.startPolling(applyRemoteState);
+      }).catch(() => {});
+    }
   } else {
     showLogin();
   }
