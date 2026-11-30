@@ -35,6 +35,11 @@
   <div id="tour-root"></div>
   <div id="toast-root" class="toast-root"></div>
 
+  <script>
+    // 云端拍照识别：填入 Cloudflare Worker 地址即可秒级识别（密钥在 Worker 环境变量，不暴露在网页）
+    // 留空则自动使用浏览器本地模型兜底（首次需下载模型，较慢）
+    window.FRESH_VISION = { endpoint: '' };
+  </script>
   <script src="./assets/vendor/tf.min.js?v=1"></script>
   <script src="./assets/vendor/mobilenet.min.js?v=1"></script>
   <script src="./icons.js?v=80"></script>

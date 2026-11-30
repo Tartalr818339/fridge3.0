@@ -1493,6 +1493,59 @@
     return visionModelPromise;
   }
 
+  // 云端识别返回的中文词里，过滤掉明显不是食材的场景/容器词
+  const NON_FOOD_WORDS = /餐具|盘子|碟|碗|杯|桌子|背景|食物|食品|菜肴|菜品|料理|蔬菜沙拉|静物|桌面|盘子里的|特写|新鲜|有机|一把|一堆|切片|水果盘|果盘/;
+  function cleanCloudNames(raw) {
+    const out = [];
+    (raw || []).forEach(v => {
+      let n = String(v || '').trim();
+      if (!n || n.length > 12 || NON_FOOD_WORDS.test(n)) return;
+      n = n.replace(/^(新鲜|有机|一把|一堆|一盘|切片|生的|熟的)/, '').trim();
+      if (!n || NON_FOOD_WORDS.test(n)) return;
+      if (!out.includes(n)) out.push(n);
+    });
+    return out.slice(0, 8);
+  }
+
+  async function recognizeViaCloud(files) {
+    const fd = new FormData();
+    Array.from(files).forEach((f, i) => fd.append('image', f, f.name || ('photo' + i + '.jpg')));
+    const cfg = window.FRESH_VISION || {};
+    const res = await fetch(cfg.endpoint, { method: 'POST', body: fd });
+    if (!res.ok) throw new Error('服务返回 ' + res.status);
+    const data = await res.json();
+    if (data && data.error) throw new Error(data.error);
+    let names = cleanCloudNames(data && data.names);
+    if (!names.length && Array.isArray(data && data.result)) {
+      names = cleanCloudNames(data.result.map(r => r.keyword || r.name));
+    }
+    return names;
+  }
+
+  async function recognizeViaLocal(files) {
+    const model = await loadVisionModel();
+    const names = [];
+    for (const f of files) {
+      const url = URL.createObjectURL(f);
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('图片读取失败')); im.src = url;
+        });
+        const preds = await model.classify(img, 5);
+        preds.forEach(p => {
+          const label = String(p.className || '').toLowerCase().trim();
+          let cn = IMAGENET_FOOD[label];
+          if (!cn) {
+            const fallback = cnIngredient(label);
+            if (fallback && !['食材', '水果', '蔬菜'].includes(fallback)) cn = fallback;
+          }
+          if (cn && !names.includes(cn)) names.push(cn);
+        });
+      } finally { URL.revokeObjectURL(url); }
+    }
+    return names.slice(0, 8);
+  }
+
   async function recognizePhotos(files) {
     const pv = $('#ap-preview'); if (!pv) return;
     const shots = $('#photo-shots');
@@ -1504,33 +1557,19 @@
     if (shots) {
       shots.innerHTML = fileList.slice(0, 4).map(f => `<img src="${URL.createObjectURL(f)}" alt="食材照片" />`).join('');
     }
-    pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在准备识别模型…首次使用需下载模型，请稍候（之后会快很多）</div>';
+    const useCloud = !!(window.FRESH_VISION && window.FRESH_VISION.endpoint);
+    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${useCloud ? '正在联网识别…' : '正在准备识别模型…首次使用需下载模型，请稍候'}</div>`;
     try {
-      const model = await loadVisionModel();
-      pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在识别照片…</div>';
-      const names = [];
-      for (const f of fileList) {
-        const url = URL.createObjectURL(f);
-        try {
-          const img = await new Promise((res, rej) => {
-            const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('图片读取失败')); im.src = url;
-          });
-          const preds = await model.classify(img, 5);
-          preds.forEach(p => {
-            const label = String(p.className || '').toLowerCase().trim();
-            let cn = IMAGENET_FOOD[label];
-            if (!cn) {
-              const fallback = cnIngredient(label);
-              if (fallback && !['食材', '水果', '蔬菜'].includes(fallback)) cn = fallback;
-            }
-            if (cn && !names.includes(cn)) names.push(cn);
-          });
-        } finally { URL.revokeObjectURL(url); }
+      let names;
+      if (useCloud) {
+        names = await recognizeViaCloud(fileList);
+      } else {
+        names = await recognizeViaLocal(fileList);
       }
       if (!names.length) { toast('没识别出食材，请换张更清晰的照片或用手动录入'); pv.innerHTML = ''; return; }
       pv.innerHTML = '<div style="font-size:15px;color:var(--muted);margin-bottom:6px">🔍 识别到食材（点可移除）：</div>' +
-        names.slice(0, 8).map(n => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n)}"><span>🥗</span><span>${esc(n)}</span><span style="color:var(--muted)">✕</span></button>`).join('');
-      pv.dataset.photoNames = JSON.stringify(names.slice(0, 8));
+        names.map(n => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n)}"><span>🥗</span><span>${esc(n)}</span><span style="color:var(--muted)">✕</span></button>`).join('');
+      pv.dataset.photoNames = JSON.stringify(names);
       toast('识别完成，点「识别并入库」确认');
     } catch (e) {
       pv.innerHTML = '';
