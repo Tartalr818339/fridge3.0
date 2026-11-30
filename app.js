@@ -1418,7 +1418,9 @@
       return `<div class="add-camera">
           <label for="af-photos"><span class="ac-orb">${dishIcon('📷')}</span><p>上传食材照片，本地 AI 自动识别后入库</p></label>
           <input type="file" id="af-photos" accept="image/*" capture="environment" multiple />
+          <div class="photo-shots" id="photo-shots"></div>
         </div>
+        <div class="photo-fallback">识别模型较大、网络慢时可<a data-action="add-tab" data-mode="manual">手动录入</a>，也能在手动页点话筒说出来</div>
         <div class="add-preview" id="ap-preview"></div>`;
     }
     if (addMode === 'manual' && addBatch) return batchPanel();
@@ -1493,11 +1495,16 @@
 
   async function recognizePhotos(files) {
     const pv = $('#ap-preview'); if (!pv) return;
+    const shots = $('#photo-shots');
     pv.style.display = 'block';
-    pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在准备识别模型…首次使用需下载约 17MB，请稍候（之后会快很多）</div>';
     delete pv.dataset.photoNames;
     const fileList = Array.from(files || []).filter(f => f && /^image\//.test(f.type));
     if (!fileList.length) { pv.innerHTML = ''; toast('请选择图片'); return; }
+    // 先把拍到的照片显示在框里（不释放 URL，缩略图要一直显示）
+    if (shots) {
+      shots.innerHTML = fileList.slice(0, 4).map(f => `<img src="${URL.createObjectURL(f)}" alt="食材照片" />`).join('');
+    }
+    pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在准备识别模型…首次使用需下载模型，请稍候（之后会快很多）</div>';
     try {
       const model = await loadVisionModel();
       pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在识别照片…</div>';
