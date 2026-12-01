@@ -1810,7 +1810,7 @@
   // ---------- 硅基流动 SiliconFlow 视觉大模型识别（食材/包装 + 保质期） ----------
   const SF_KEY_STORAGE = 'freshSense3.sfKey';
   const SF_MODEL_STORAGE = 'freshSense3.sfModel';
-  const SF_DEFAULT_MODEL = 'Qwen/Qwen2.5-VL-7B-Instruct';
+  const SF_DEFAULT_MODEL = 'Qwen/Qwen3-VL-8B-Instruct';
   function sfKey() { return (safeStore.get(SF_KEY_STORAGE) || '').trim(); }
   function sfModel() { return (safeStore.get(SF_MODEL_STORAGE) || SF_DEFAULT_MODEL).trim(); }
   function showSfConfig() {
