@@ -19,6 +19,9 @@
   }
 
   function makeSvg(code) {
+    if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    }
     const qr = qrcode(0, 'L');
     qr.addData(code);
     qr.make();
@@ -84,7 +87,7 @@
 
   function encodeDish(d) {
     if (!d) return '';
-    return [d.name || '', d.emoji || '🍽️', d.minutes || 15, (d.ingredients || []).join(','), (d.steps || []).join(',')].join('*');
+    return [d.name || '', d.emoji || '🍽️', d.minutes || 15, (d.ingredients || []).slice(0, 8).join(','), (d.steps || []).slice(0, 3).join(',')].join('*');
   }
 
   function decodeDish(text) {
@@ -96,7 +99,7 @@
 
   function encodeRecognized(rec) {
     if (!rec || !Array.isArray(rec.items)) return '';
-    const rows = rec.items.map(x => [x.name, x.qty, x.unit].join('*')).join(';');
+    const rows = rec.items.slice(0, 8).map(x => [x.name, x.qty, x.unit].join('*')).join(';');
     return [rec.source || '识别', rec.at || Date.now(), rows].join('~');
   }
 

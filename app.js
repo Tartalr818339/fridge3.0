@@ -825,7 +825,7 @@
     catch (e) { toast('生成同步码失败'); return; }
     let svg = '';
     try { svg = QRSync.makeSvg(code); }
-    catch (e) { svg = '<div class="qr-status">数据较多，请用下方同步码复制导入</div>'; }
+    catch (e) { svg = '<div class="qr-status">二维码生成失败：' + esc(e.message || e) + '<br/>请用下方同步码复制导入</div>'; }
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
         <div class="modal-head"><div class="modal-icon">${ICON.qr}</div><div class="grow"><h3>同步二维码</h3><p>${qrFullMode ? '完整状态：包含食材、购物车与设置' : '快速同步：只传食材和购物车，代码更短'}</p></div><button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button></div>
