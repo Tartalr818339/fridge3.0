@@ -1691,24 +1691,26 @@
             <label for="af-photos"><span class="ac-orb">${dishIcon('📷')}</span><p>拍照识别</p></label>
             <label for="af-library"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册导入</p></label>
           </div>
+          <div style="font-size:12px;color:var(--muted);margin:-2px 0 8px">${sfKey() ? '✓ AI 已接入：可识别包装文字与保质期' : '未配置 AI 密钥：当前用本地模型，看不懂包装文字。可在设置里导入密钥。'}</div>
           <input type="file" id="af-photos" accept="image/*" capture="environment" multiple />
           <input type="file" id="af-library" accept="image/*" multiple />
           <div class="photo-shots" id="photo-shots"></div>
         </div>
-        <div class="photo-fallback">也可以<a data-action="add-tab" data-mode="package">扫包装条码</a>自动填名字和保质期，或<a data-action="add-tab" data-mode="manual">手动录入</a></div>
+        <div class="photo-fallback">也可以<a data-action="add-tab" data-mode="package">识别包装</a>自动填名字和保质期，或<a data-action="add-tab" data-mode="manual">手动录入</a></div>
         <div class="add-preview" id="ap-preview"></div>`;
     }
     if (addMode === 'package') {
       return `<div class="add-camera">
           <div class="photo-source">
-            <label for="af-barcode"><span class="ac-orb">${dishIcon('📊')}</span><p>扫描包装条码</p></label>
-            <label for="af-barcode-photo"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册里的条码</p></label>
+            <label for="af-barcode"><span class="ac-orb">${dishIcon('📊')}</span><p>拍摄包装</p></label>
+            <label for="af-barcode-photo"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册里的包装</p></label>
           </div>
+          <div style="font-size:12px;color:var(--muted);margin:-2px 0 8px">${sfKey() ? '✓ AI 已接入：直接读包装文字，不必有条码' : '未配置 AI 密钥：只能扫条码，且部分浏览器不支持；建议先去设置导入密钥。'}</div>
           <input type="file" id="af-barcode" accept="image/*" capture="environment" />
           <input type="file" id="af-barcode-photo" accept="image/*" />
           <div class="photo-shots" id="photo-shots"></div>
         </div>
-        <div class="photo-fallback">扫商品条形码自动带出名称和保质期；查不到可<a data-action="add-tab" data-mode="manual">手动录入</a></div>
+        <div class="photo-fallback">有 AI 密钥时直接读包装文字；没有则尝试扫条码。查不到可<a data-action="add-tab" data-mode="manual">手动录入</a></div>
         <div class="add-preview" id="ap-preview"></div>`;
     }
     if (addMode === 'manual' && addBatch) return batchPanel();
@@ -2014,31 +2016,51 @@
     pv.style.display = 'block';
     const name = (info && info.name) || '';
     const days = info && info.days ? info.days : guessShelfDaysProduct(name, info && info.categories);
+    const isAi = !!(info && info.source === 'ai');
     barcodeState = { name, days, layer: info && info.layer ? info.layer : defaultLayerForFood(name), icon: info && info.icon ? info.icon : '📦' };
     pv.innerHTML = `
-      <div style="font-size:15px;color:var(--muted);margin-bottom:8px">${info && info.found ? '✅ 已识别商品，请核对信息' : '⚠️ 没查到商品，请手动填写'}</div>
+      <div style="font-size:15px;color:var(--muted);margin-bottom:8px">${info && info.found ? '✅ 已识别包装，请核对信息' : '⚠️ 没识别出来，请手动填写'}</div>
       <div class="bc-field"><label>名称</label><input id="bc-name" value="${esc(name)}" placeholder="商品名称" /></div>
       <div class="bc-field"><label>保质期（天）</label><input id="bc-days" type="number" min="1" value="${days}" /></div>
       <div class="bc-field"><label>存放位置</label><select id="bc-layer">${currentLayers().map(l => `<option value="${esc(l)}" ${l===barcodeState.layer?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
-      <div style="font-size:13px;color:var(--muted);margin-top:6px">信息来自 Open Food Facts，保质期是按品类估算，请按包装实际修改。</div>`;
+      <div style="font-size:13px;color:var(--muted);margin-top:6px">${isAi ? '信息来自 AI 视觉识别，保质期按包装或常识估算，请按实际修改。' : '信息来自 Open Food Facts，保质期是按品类估算，请按包装实际修改。'}</div>`;
     pv.dataset.barcodeReady = '1';
+    pv.dataset.barcodeSource = isAi ? 'AI 包装识别' : '条码识别';
   }
   async function recognizeBarcodeFile(file) {
     const pv = $('#ap-preview'); if (!pv) return;
     const shots = $('#photo-shots');
     pv.style.display = 'block';
     delete pv.dataset.barcodeReady;
+    delete pv.dataset.barcodeSource;
     if (shots) shots.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="包装照片" />`;
-    pv.innerHTML = '<div style="font-size:15px;color:var(--muted)">🔍 正在识别包装条码…</div>';
+    const hasSF = !!sfKey();
+    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${hasSF ? '正在用 AI 识别包装（含保质期）…' : '正在识别包装条码…'}</div>`;
     try {
+      if (hasSF) {
+        try {
+          const items = await recognizeViaSiliconFlow([file]);
+          const first = items[0];
+          renderBarcodeResult({ found: true, source: 'ai', name: first.name, days: first.days });
+          toast('AI 识别成功，请核对信息');
+          return;
+        } catch (e) {
+          toast('AI 识别失败（' + (e.message || '请检查密钥') + '），改用条码识别');
+        }
+      }
+      if (!window.BarcodeDetector) {
+        renderBarcodeResult({ found: false });
+        toast('当前浏览器不支持条码扫描；请在设置里导入 AI 密钥，或手动填写');
+        return;
+      }
       const url = URL.createObjectURL(file);
       const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('图片读取失败')); im.src = url; });
       const code = await detectBarcode(img);
       URL.revokeObjectURL(url);
-      if (!code) { renderBarcodeResult({ found: false }); toast('没识别到条码，请手动填写'); return; }
+      if (!code) { renderBarcodeResult({ found: false }); toast('没识别到条码，请手动填写或配置 AI 密钥'); return; }
       const info = await lookupBarcode(code);
       if (!info || !info.name) { renderBarcodeResult({ found: false }); toast('没查到该商品，请手动填写'); return; }
-      renderBarcodeResult({ ...info, found: true });
+      renderBarcodeResult({ ...info, found: true, source: 'barcode' });
       toast('识别成功，请核对信息');
     } catch (e) {
       pv.innerHTML = '';
@@ -2206,12 +2228,13 @@
     }
     if (addMode === 'package') {
       const pv = $('#ap-preview');
-      if (!pv || !pv.dataset.barcodeReady) { toast('请先扫描包装条码'); return; }
+      if (!pv || !pv.dataset.barcodeReady) { toast('请先识别包装'); return; }
       const name = (($('#bc-name') && $('#bc-name').value) || '').trim();
       const days = +($('#bc-days') && $('#bc-days').value || 30);
       const layer = ($('#bc-layer') && $('#bc-layer').value) || defaultLayerForFood(name);
       if (!name) { toast('请填写商品名称'); return; }
-      const added = addNewItem(name, 1, '份', layer, days > 0 ? days : 30, true, '条码识别');
+      const src = pv.dataset.barcodeSource || '条码识别';
+      const added = addNewItem(name, 1, '份', layer, days > 0 ? days : 30, true, src);
       barcodeState = null;
       closeModal(); announceAdded(added ? [added] : []);
       return;
