@@ -172,7 +172,9 @@
   function fastQrCode() {
     const items = ITEMS.map(i => [i.name, i.quantity, i.unit, Math.max(0, Number(i.remainingDays) || 7)]);
     const cart = STATE.cart.map(c => [c.sku || '', c.qty]);
-    return QRSync.encodeFast([items, cart]);
+    const dish = QRSync.encodeDish(STATE.aiDish);
+    const recognized = QRSync.encodeRecognized(STATE.lastRecognized);
+    return QRSync.encodeFast([items, cart, [dish], [recognized]]);
   }
   function applyFastQrCode(raw) {
     const parts = String(raw || '').split('|');
@@ -198,6 +200,8 @@
       if (!prod) return null;
       return { sku, name: prod.name, price: prod.price, qty: Math.max(1, Number(a[1]) || 1), selected: true, fromRestockId: '' };
     }).filter(Boolean);
+    STATE.aiDish = QRSync.decodeDish(parts[3] || '');
+    STATE.lastRecognized = QRSync.decodeRecognized(parts[4] || '');
     return true;
   }
   function qrSnapshot() {
@@ -211,6 +215,8 @@
       expiryDay: STATE.expiryDay,
       fridgeModel: STATE.fridgeModel,
       autoRestockAsked: STATE.autoRestockAsked,
+      aiDish: STATE.aiDish,
+      lastRecognized: STATE.lastRecognized,
       savedAt: Date.now(),
     };
   }
@@ -230,6 +236,8 @@
       if (typeof s.expiryDay === 'number') STATE.expiryDay = s.expiryDay;
       if (s.fridgeModel) STATE.fridgeModel = s.fridgeModel;
       if (typeof s.autoRestockAsked === 'boolean') STATE.autoRestockAsked = s.autoRestockAsked;
+      if (s.aiDish) STATE.aiDish = s.aiDish;
+      if (s.lastRecognized) STATE.lastRecognized = s.lastRecognized;
       return true;
     } catch (e) { return false; }
   }
@@ -751,6 +759,8 @@
       <div class="setting-row"><span class="sr-ico">📶</span><div><div class="sr-title">Wi-Fi 连接</div><div class="sr-sub">${esc(d.wifi)} · 已配网</div></div><button class="mini-btn" data-action="go-pairing">重新配网</button></div>
       <div class="setting-row"><span class="sr-ico">📡</span><div><div class="sr-title">碰一碰</div><div class="sr-sub">${d.nfcBound ? '已开启 · 手机靠近冰箱感应区即可查看' : '未开启 · 请靠近冰箱感应区'}</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="nfc-scan">感应连接</button><div class="switch ${d.nfcBound ? 'on' : ''}" data-action="toggle-nfc"></div></div></div>
       <div class="setting-row"><span class="sr-ico">▦</span><div><div class="sr-title">二维码同步</div><div class="sr-sub">和冰箱屏互传食材、购物车与设置</div></div><div style="display:flex;gap:6px;align-items:center"><button class="mini-btn" data-action="qr-export">生成码</button><button class="mini-btn" data-action="qr-import">扫码导入</button></div></div>
+      <div class="setting-row"><span class="sr-ico">🔎</span><div><div class="sr-title">最近识别</div><div class="sr-sub">${STATE.lastRecognized ? esc(STATE.lastRecognized.source) + ' · ' + STATE.lastRecognized.items.map(x => esc(x.name) + x.qty + esc(x.unit)).join('、') : '暂无识别记录'}</div></div></div>
+      <div class="setting-row"><span class="sr-ico">🍳</span><div><div class="sr-title">今天想吃什么</div><div class="sr-sub">${STATE.aiDish ? esc(STATE.aiDish.name) + ' · ' + STATE.aiDish.minutes + ' 分钟' : '还没选菜'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
@@ -1567,6 +1577,7 @@
       });
       added.push({ name: p.name, layer: p.layer });
     });
+    markRecognized(list, '批量录入');
     closeModal(); renderApp(); announceAdded(added);
   }
   function entryParse(text) {
@@ -1611,6 +1622,7 @@
         added.push({ name: p.name, layer: p.layer });
       }
     });
+    markRecognized(parsed, '语音/一句话');
     closeModal(); renderApp(); announceAdded(added);
   }
 
@@ -2137,9 +2149,24 @@
     </div>`;
     renderAddPanel();
   }
-  function addNewItem(name, qty, unit, layer, days, silent) {
+  function markRecognized(list, source) {
+    const rows = (list || []).filter(Boolean).map(x => ({ name: x.name, qty: Number(x.qty) || 1, unit: x.unit || '份' }));
+    if (!rows.length) return;
+    const now = Date.now();
+    if (STATE.lastRecognized && STATE.lastRecognized.source === source && now - STATE.lastRecognized.at < 8000) {
+      rows.forEach(r => {
+        const old = STATE.lastRecognized.items.find(x => x.name === r.name);
+        if (old) old.qty += r.qty; else STATE.lastRecognized.items.push(r);
+      });
+      STATE.lastRecognized.at = now;
+    } else {
+      STATE.lastRecognized = { source, at: now, items: rows };
+    }
+  }
+  function addNewItem(name, qty, unit, layer, days, silent, sourceName) {
     name = String(name || '').trim();
     if (!name) { toast('请输入食材名称'); return false; }
+    const from = sourceName || '手动添加';
     const exp = new Date(TODAY); exp.setDate(exp.getDate() + days);
     const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const existing = ITEMS.find(i => i.name === name);
@@ -2152,9 +2179,10 @@
         purchaseDate: TODAY, expiryDate: iso(exp), remainingDays: days,
         freshness: days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green',
         freshPct: days <= 1 ? 15 : days === 2 ? 40 : 90,
-        quantity: qty, unit: unit || '份', source: '手动添加'
+        quantity: qty, unit: unit || '份', source: from
       });
     }
+    markRecognized([{ name, qty, unit }], from);
     renderApp();
     if (!silent) announceAdded([{ name, layer: targetLayer }]);
     return { name, layer: targetLayer };
@@ -2171,7 +2199,7 @@
       const added = names.map(name => {
         const hit = items && items.find(x => x.name === name);
         const days = hit && hit.days > 0 ? hit.days : 7;
-        return addNewItem(name, 1, '份', defaultLayerForFood(name), days, true);
+        return addNewItem(name, 1, '份', defaultLayerForFood(name), days, true, '拍照识别');
       });
       closeModal(); announceAdded(added);
       return;
@@ -2183,7 +2211,7 @@
       const days = +($('#bc-days') && $('#bc-days').value || 30);
       const layer = ($('#bc-layer') && $('#bc-layer').value) || defaultLayerForFood(name);
       if (!name) { toast('请填写商品名称'); return; }
-      const added = addNewItem(name, 1, '份', layer, days > 0 ? days : 30, true);
+      const added = addNewItem(name, 1, '份', layer, days > 0 ? days : 30, true, '条码识别');
       barcodeState = null;
       closeModal(); announceAdded(added ? [added] : []);
       return;
@@ -2202,7 +2230,7 @@
       const unit = ($('#af-unit') && $('#af-unit').value) || '份';
       const layer = ($('#af-layer') && $('#af-layer').dataset.layer) || '冷藏室上层';
       const days = +($('#af-days') && $('#af-days').value || 7);
-      if (addNewItem(name, qty, unit, layer, days)) closeModal();
+      if (addNewItem(name, qty, unit, layer, days, false, '手动录入')) closeModal();
     }
   }
 

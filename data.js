@@ -253,6 +253,7 @@ const STATE = {
   fridgeModel: 'standard', // 当前冰箱型号 key
   autoRestockAsked: false, // 自动补货提醒是否已询问
   aiDish: null,
+  lastRecognized: null,    // 最近识别：{ source, at, items:[{name,qty,unit}] }
   focusLayer: null
 };
 

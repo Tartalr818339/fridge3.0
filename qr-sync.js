@@ -75,5 +75,33 @@
       .catch(e => onError('无法打开相机：' + (e && e.message ? e.message : '请检查权限')));
   }
 
-  window.QRSync = { encode, encodeFast, decode, makeSvg, start, stop };
+  function encodeDish(d) {
+    if (!d) return '';
+    return [d.name || '', d.emoji || '🍽️', d.minutes || 15, (d.ingredients || []).join(','), (d.steps || []).join(',')].join('*');
+  }
+
+  function decodeDish(text) {
+    if (!text) return null;
+    const a = text.split('*');
+    return { name: a[0] || '', emoji: a[1] || '🍽️', minutes: Number(a[2]) || 15,
+      ingredients: (a[3] || '').split(',').filter(Boolean), steps: (a[4] || '').split(',').filter(Boolean), custom: false };
+  }
+
+  function encodeRecognized(rec) {
+    if (!rec || !Array.isArray(rec.items)) return '';
+    const rows = rec.items.map(x => [x.name, x.qty, x.unit].join('*')).join(';');
+    return [rec.source || '识别', rec.at || Date.now(), rows].join('~');
+  }
+
+  function decodeRecognized(text) {
+    if (!text) return null;
+    const a = text.split('~');
+    return { source: a[0] || '识别', at: Number(a[1]) || Date.now(),
+      items: (a[2] || '').split(';').filter(Boolean).map(row => {
+        const b = row.split('*');
+        return { name: b[0], qty: Number(b[1]) || 1, unit: b[2] || '份' };
+      }) };
+  }
+
+  window.QRSync = { encode, encodeFast, decode, encodeDish, decodeDish, encodeRecognized, decodeRecognized, makeSvg, start, stop };
 })();
