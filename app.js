@@ -1824,12 +1824,30 @@
         <div class="sf-config">
           <p class="sf-tip">填入 API Key 后，拍照识别会调用硅基流动视觉大模型，可识别食材/包装并自动带出保质期。密钥只保存在本机浏览器，不会上传。免费 Key 在 cloud.siliconflow.cn 注册后获取。</p>
           <div class="auth-field"><label>API Key</label><input id="sf-key" value="${esc(sfKey())}" placeholder="sk-..." autocomplete="off" /></div>
+          <div class="auth-field"><button class="mini-btn" data-action="sf-import">从密钥文件导入</button><input type="file" id="sf-key-file" accept=".key,.txt" style="display:none" /></div>
           <div class="auth-field"><label>模型</label><input id="sf-model" value="${esc(sfModel())}" placeholder="${SF_DEFAULT_MODEL}" /></div>
           <div class="auth-field"><label>测试</label><button class="mini-btn" data-action="sf-test">测试连接</button><span id="sf-test-result" style="font-size:13px;color:var(--muted);margin-left:8px"></span></div>
         </div>
         <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-app-layer">取消</button><button class="btn btn-primary grow" data-action="sf-save">保存</button></div>
       </div>
     </div>`;
+    const importBtn = $('[data-action="sf-import"]');
+    const fileInput = $('#sf-key-file');
+    if (importBtn && fileInput) {
+      importBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const key = String(r.result || '').trim();
+          const input = $('#sf-key');
+          if (input) input.value = key;
+          toast(key ? '已从文件导入密钥，点保存生效' : '文件是空的');
+        };
+        r.readAsText(file);
+      });
+    }
   }
   async function testSfConnection() {
     const el = $('#sf-test-result');

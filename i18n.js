@@ -83,6 +83,7 @@
     'AI 识别设置': 'AI Recognition Settings', '硅基流动 SiliconFlow 视觉模型': 'SiliconFlow Vision Model',
     '填入 API Key 后，拍照识别会调用硅基流动视觉大模型，可识别食材/包装并自动带出保质期。密钥只保存在本机浏览器，不会上传。免费 Key 在 cloud.siliconflow.cn 注册后获取。': 'With an API Key, photo recognition uses SiliconFlow vision model to identify foods/packages and estimate shelf life. The key stays on this device. Get a free key at cloud.siliconflow.cn.',
     '测试连接': 'Test Connection', '测试中…': 'Testing…', '连接成功': 'Connected', '失败：': 'Failed: ',
+    '从密钥文件导入': 'Import key from file', '已从文件导入密钥，点保存生效': 'Key imported — tap Save to apply', '文件是空的': 'File is empty',
     '请先填 Key': 'Enter a key first', 'AI 识别已启用': 'AI recognition enabled',
     '已清空密钥，改用本地识别': 'Key cleared — using local recognition',
     '正在用 AI 识别（含保质期）…': 'Recognizing with AI (incl. shelf life)…',

@@ -1,0 +1,7 @@
+# 隐私密钥文件夹 —— 绝不提交到 Git / GitHub
+.private/
+
+# 常见隐私文件
+.env
+*.key
+*.pem
