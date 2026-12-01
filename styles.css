@@ -732,3 +732,6 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .bc-field{margin-bottom:10px;text-align:left}
 .bc-field label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
 .bc-field input,.bc-field select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:15px;background:#fff}
+
+.sf-config{margin:6px 0}
+.sf-tip{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px}

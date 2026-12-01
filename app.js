@@ -754,6 +754,7 @@
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
+      <div class="setting-row"><span class="sr-ico">🤖</span><div><div class="sr-title">AI 识别密钥</div><div class="sr-sub">${sfKey() ? '已配置硅基流动 · ' + esc(sfModel()) : '未配置 · 点此填入硅基流动 API Key'}</div></div><button class="mini-btn" data-action="sf-config">${sfKey() ? '修改' : '配置'}</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
 
@@ -1806,6 +1807,109 @@
     return names;
   }
 
+  // ---------- 硅基流动 SiliconFlow 视觉大模型识别（食材/包装 + 保质期） ----------
+  const SF_KEY_STORAGE = 'freshSense3.sfKey';
+  const SF_MODEL_STORAGE = 'freshSense3.sfModel';
+  const SF_DEFAULT_MODEL = 'Qwen/Qwen2.5-VL-7B-Instruct';
+  function sfKey() { return (safeStore.get(SF_KEY_STORAGE) || '').trim(); }
+  function sfModel() { return (safeStore.get(SF_MODEL_STORAGE) || SF_DEFAULT_MODEL).trim(); }
+  function showSfConfig() {
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">${dishIcon('🤖')}</div>
+          <div class="grow"><h3>AI 识别设置</h3><p>硅基流动 SiliconFlow 视觉模型</p></div>
+          <button class="al-close" data-action="close-app-layer" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="sf-config">
+          <p class="sf-tip">填入 API Key 后，拍照识别会调用硅基流动视觉大模型，可识别食材/包装并自动带出保质期。密钥只保存在本机浏览器，不会上传。免费 Key 在 cloud.siliconflow.cn 注册后获取。</p>
+          <div class="auth-field"><label>API Key</label><input id="sf-key" value="${esc(sfKey())}" placeholder="sk-..." autocomplete="off" /></div>
+          <div class="auth-field"><label>模型</label><input id="sf-model" value="${esc(sfModel())}" placeholder="${SF_DEFAULT_MODEL}" /></div>
+          <div class="auth-field"><label>测试</label><button class="mini-btn" data-action="sf-test">测试连接</button><span id="sf-test-result" style="font-size:13px;color:var(--muted);margin-left:8px"></span></div>
+        </div>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-app-layer">取消</button><button class="btn btn-primary grow" data-action="sf-save">保存</button></div>
+      </div>
+    </div>`;
+  }
+  async function testSfConnection() {
+    const el = $('#sf-test-result');
+    if (!el) return;
+    const key = (($('#sf-key') && $('#sf-key').value) || '').trim();
+    if (!key) { el.textContent = '请先填 Key'; return; }
+    el.textContent = '测试中…';
+    try {
+      const res = await fetch('https://api.siliconflow.cn/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: (($('#sf-model') && $('#sf-model').value) || SF_DEFAULT_MODEL).trim(), messages: [{ role: 'user', content: '回复 OK' }], max_tokens: 8 })
+      });
+      const data = await res.json().catch(() => ({}));
+      el.textContent = res.ok ? '连接成功 ✓' : ('失败：' + (data.error && data.error.message || res.status));
+    } catch (e) { el.textContent = '失败：' + e.message; }
+  }
+  function fileToDataUrl(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || ''));
+      r.onerror = () => rej(new Error('图片读取失败'));
+      r.readAsDataURL(file);
+    });
+  }
+  function parseSfItems(content) {
+    if (!content) return [];
+    let text = String(content).trim();
+    // 去掉 ```json ... ``` 代码围栏
+    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) text = fence[1].trim();
+    // 截取第一个 [ ... ] 数组
+    const start = text.indexOf('['), end = text.lastIndexOf(']');
+    if (start >= 0 && end > start) text = text.slice(start, end + 1);
+    let arr;
+    try { arr = JSON.parse(text); } catch (e) { return []; }
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    arr.forEach(it => {
+      let name = typeof it === 'string' ? it : (it && (it.name || it.label || it.ingredient || it.food));
+      if (!name) return;
+      name = String(name).trim().replace(/^(新鲜|有机|一|一个|一份)/, '').trim();
+      let days = it && (it.shelfDays || it.expiryDays || it.days);
+      days = Number(days);
+      if (!isFinite(days) || days <= 0) days = guessShelfDaysProduct(name, it && it.category);
+      if (!out.some(x => x.name === name)) out.push({ name, days: Math.min(365, Math.round(days)) });
+    });
+    return out.slice(0, 8);
+  }
+  async function recognizeViaSiliconFlow(files) {
+    const key = sfKey();
+    if (!key) throw new Error('未配置 API Key');
+    const imgParts = [];
+    for (const f of Array.from(files).slice(0, 4)) {
+      const url = await fileToDataUrl(f);
+      imgParts.push({ type: 'image_url', image_url: { url } });
+    }
+    const prompt = '你是食材识别助手。识别照片里的所有食材或食品包装。只返回一个 JSON 数组，不要任何解释文字。每个元素格式：{"name":"食材中文名","days":保质期天数整数}。规则：1) name 用简短通用中文名（如“鸡蛋”“全脂牛奶”“土豆”“牛腩”），不要品牌型号；2) days 根据包装保质期或常识估算，生鲜1-7天、果蔬5-20天、常温食品30-365天；3) 最多8项；4) 只输出数组。';
+    const body = {
+      model: sfModel(),
+      messages: [{ role: 'user', content: [
+        { type: 'text', text: prompt },
+        ...imgParts
+      ] }],
+      max_tokens: 1024,
+      temperature: 0.2
+    };
+    const res = await fetch('https://api.siliconflow.cn/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error && data.error.message ? data.error.message : ('服务返回 ' + res.status));
+    const content = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    const items = parseSfItems(content);
+    if (!items.length) throw new Error('没有识别到食材，试试更清晰的照片');
+    return items;
+  }
+
   async function recognizeViaLocal(files) {
     const [model, labels] = await Promise.all([loadVisionModel(), loadLabels()]);
     const names = [];
@@ -1923,19 +2027,32 @@
     if (shots) {
       shots.innerHTML = fileList.slice(0, 4).map(f => `<img src="${URL.createObjectURL(f)}" alt="食材照片" />`).join('');
     }
+    const hasSF = !!sfKey();
     const useCloud = !!(window.FRESH_VISION && window.FRESH_VISION.endpoint);
-    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${useCloud ? '正在联网识别…' : '正在识别照片…'}</div>`;
+    pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${hasSF ? '正在用 AI 识别（含保质期）…' : useCloud ? '正在联网识别…' : '正在识别照片…'}</div>`;
     try {
-      let names;
-      if (useCloud) {
+      let names = [], items = null;
+      if (hasSF) {
+        try {
+          items = await recognizeViaSiliconFlow(fileList);
+          names = items.map(x => x.name);
+        } catch (e) {
+          // 硅基流动失败时回退本地，不让用户卡住
+          toast('AI 识别失败（' + (e.message || '请检查密钥') + '），改用本地识别');
+          names = await recognizeViaLocal(fileList);
+          items = null;
+        }
+      } else if (useCloud) {
         names = await recognizeViaCloud(fileList);
       } else {
         names = await recognizeViaLocal(fileList);
       }
       if (!names.length) { toast('没识别出食材，请换张更清晰的照片或用手动录入'); pv.innerHTML = ''; return; }
       pv.innerHTML = '<div style="font-size:15px;color:var(--muted);margin-bottom:6px">🔍 识别到食材（点可移除）：</div>' +
-        names.map(n => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n)}"><span>🥗</span><span>${esc(n)}</span><span style="color:var(--muted)">✕</span></button>`).join('');
+        names.map((n, i) => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n)}"><span>🥗</span><span>${esc(n)}${items && items[i] && items[i].days ? ` <span style="color:var(--muted);font-size:13px">保质 ${items[i].days} 天</span>` : ''}</span><span style="color:var(--muted)">✕</span></button>`).join('');
       pv.dataset.photoNames = JSON.stringify(names);
+      if (items) pv.dataset.photoItems = JSON.stringify(items);
+      else delete pv.dataset.photoItems;
       toast('识别完成，点「识别并入库」确认');
     } catch (e) {
       pv.innerHTML = '';
@@ -2031,7 +2148,13 @@
       let names = [];
       try { names = JSON.parse(pv.dataset.photoNames); } catch (e) { names = []; }
       if (!names.length) { toast('没有可入库的识别结果'); return; }
-      const added = names.map(name => addNewItem(name, 1, '份', defaultLayerForFood(name), 7, true));
+      let items = null;
+      try { items = pv.dataset.photoItems ? JSON.parse(pv.dataset.photoItems) : null; } catch (e) { items = null; }
+      const added = names.map(name => {
+        const hit = items && items.find(x => x.name === name);
+        const days = hit && hit.days > 0 ? hit.days : 7;
+        return addNewItem(name, 1, '份', defaultLayerForFood(name), days, true);
+      });
       closeModal(); announceAdded(added);
       return;
     }
@@ -2435,6 +2558,15 @@
       if (a === 'app-open-layer') { showAppLayerModal(actionEl.dataset.layer); return; }
       if (a === 'layer-view-all') { closeModal(); STATE.appPage = 'fridge'; renderApp(); return; }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
+      if (a === 'sf-config') { showSfConfig(); return; }
+      if (a === 'sf-test') { testSfConnection(); return; }
+      if (a === 'sf-save') {
+        const key = (($('#sf-key') && $('#sf-key').value) || '').trim();
+        const model = (($('#sf-model') && $('#sf-model').value) || SF_DEFAULT_MODEL).trim();
+        safeStore.set(SF_KEY_STORAGE, key);
+        safeStore.set(SF_MODEL_STORAGE, model);
+        closeModal(); renderApp(); toast(key ? 'AI 识别已启用' : '已清空密钥，改用本地识别'); return;
+      }
       if (a === 'logout') { doLogout(); return; }
       if (a === 'toggle-lang') {
         const next = window.I18n && window.I18n.getLang() === 'en' ? 'zh' : 'en';
@@ -2515,6 +2647,12 @@
         try { names = JSON.parse(pv.dataset.photoNames); } catch (e) { names = []; }
         names = names.filter(n => n !== actionEl.dataset.name);
         pv.dataset.photoNames = JSON.stringify(names);
+        if (pv.dataset.photoItems) {
+          try {
+            const items = JSON.parse(pv.dataset.photoItems).filter(x => x.name !== actionEl.dataset.name);
+            pv.dataset.photoItems = JSON.stringify(items);
+          } catch (e) {}
+        }
         actionEl.remove();
         return;
       }
