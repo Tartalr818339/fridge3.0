@@ -51,7 +51,14 @@
         active = true;
         video.srcObject = s;
         video.setAttribute('playsinline', '');
-        video.play();
+        video.muted = true;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(e => {
+            stop();
+            onError('相机预览启动失败：' + (e && e.message ? e.message : '请允许自动播放'));
+          });
+        }
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const tick = () => {
