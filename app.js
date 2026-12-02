@@ -1036,7 +1036,7 @@
         const exp = new Date(TODAY); exp.setDate(exp.getDate() + days);
         const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         newItem = {
-          id: 'it-' + Date.now() + '-' + c.name, name: c.name, brand: brandFor(c.name), icon: foodIcon(c.name, '🥬'),
+          id: 'it-' + Date.now() + '-' + c.name, name: c.name, brand: brandFor(c.name), icon: iconForFood(c.name),
           layer: defaultLayerForFood(c.name), purchaseDate: TODAY, expiryDate: iso(exp),
           remainingDays: days, freshness: 'green', freshPct: 90,
           quantity: c.qty, unit: '份', source: '食谱补货'

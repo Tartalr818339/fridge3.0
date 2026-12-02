@@ -60,7 +60,7 @@ const ITEMS = [
   { id: 'it-15', name: '蓝莓', icon: '🫐', layer: '果蔬抽屉', purchaseDate: todayISO(-1), expiryDate: todayISO(6), remainingDays: 6, freshness: 'green', freshPct: 76, quantity: 2, unit: '盒', source: 'NFC 碰一碰' },
   { id: 'it-16', name: '橙汁', icon: '🧃', layer: '冷藏室上层', purchaseDate: todayISO(-2), expiryDate: todayISO(7), remainingDays: 7, freshness: 'green', freshPct: 82, quantity: 1, unit: '瓶', source: '手动录入' },
   { id: 'it-17', name: '速冻水饺', icon: '🥟', layer: '冷冻室', purchaseDate: todayISO(-5), expiryDate: todayISO(75), remainingDays: 75, freshness: 'green', freshPct: 95, quantity: 1, unit: '袋', source: '手动录入' },
-  { id: 'it-18', name: '冷冻西兰花', icon: '🥦', layer: '冷冻室', purchaseDate: todayISO(-4), expiryDate: todayISO(80), remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
+  { id: 'it-18', name: '冷冻西兰花', icon: '🧊', layer: '冷冻室', purchaseDate: todayISO(-4), expiryDate: todayISO(80), remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
   { id: 'it-19', name: '冰淇淋', icon: '🍦', layer: '冷冻室', purchaseDate: todayISO(-5), expiryDate: todayISO(87), remainingDays: 87, freshness: 'green', freshPct: 98, quantity: 2, unit: '盒', source: '手动录入' }
 ];
 
@@ -283,7 +283,7 @@ function iconForFood(name) {
     '豆腐':'🧈','鸡胸肉':'🍗','鸡肉':'🍗','奶酪':'🧀','苹果':'🍎','红苹果':'🍎','胡萝卜':'🥕',
     '生菜':'🥬','青菜':'🥬','香肠':'🌭','蓝莓':'🫐','橙汁':'🧃','柠檬':'🍋','土豆':'🥔','青椒':'🫑',
     '蒜':'🧄','葱':'🌿','鸡翅':'🍗','可乐':'🥤','糖':'🍬','姜':'🫚','米饭':'🍚','燕麦':'🌾',
-    '速冻水饺':'🥟','水饺':'🥟','冷冻':'🧊','冰淇淋':'🍦','雪糕':'🍦','汤圆':'🍡'
+    '速冻水饺':'🥟','水饺':'🥟','冷冻':'🧊','冷冻西兰花':'🧊','冰淇淋':'🍦','雪糕':'🍦','汤圆':'🍡'
   };
   return map[name] || '🥗';
 }
