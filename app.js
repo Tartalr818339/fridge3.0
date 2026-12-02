@@ -504,9 +504,8 @@
         ${g.layers.map(layer => {
           const its = ITEMS.filter(i => i.layer === layer);
           const urgent = its.filter(i => i.remainingDays <= 2).length;
-          const toneOrder = { green: 0, yellow: 1, red: 2 };
           const bar = its.length
-            ? its.slice().sort((a, b) => (toneOrder[a.freshness] ?? 3) - (toneOrder[b.freshness] ?? 3)).map(i => `<i class="${i.freshness}"></i>`).join('')
+            ? sortByPriority(its).map(i => `<i class="${i.freshness}"></i>`).join('')
             : '<i class="empty"></i>';
           return `<button class="fv-row" data-action="app-open-layer" data-layer="${esc(layer)}">
             <span class="fv-ico">${layerIcon(layer)}</span>
@@ -537,6 +536,15 @@
     if (item.remainingDays === 0) return '<span class="priority-tag expired">⛔ 已过期</span>';
     if (item.remainingDays <= 2) return '<span class="priority-tag">⏰ 优先吃</span>';
     return '';
+  }
+  function sortByPriority(items) {
+    const rank = { red: 0, yellow: 1, green: 2 };
+    return (items || []).slice().sort((a, b) => {
+      const da = Number(a.remainingDays);
+      const db = Number(b.remainingDays);
+      if (Number.isFinite(da) && Number.isFinite(db) && da !== db) return da - db;
+      return (rank[a.freshness] ?? 3) - (rank[b.freshness] ?? 3);
+    });
   }
   function showExpiryModal(items) {
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
@@ -620,7 +628,7 @@
     const soonCount = ITEMS.filter(i => i.freshness === 'yellow').length;
     const nowCount = ITEMS.filter(i => i.freshness === 'red').length;
     const layers = currentLayers().map((layer) => {
-      const its = ITEMS.filter(i => i.layer === layer);
+      const its = sortByPriority(ITEMS.filter(i => i.layer === layer));
       const meta = LAYER_META[layer];
       return `<div class="fd-layer" data-layer="${esc(layer)}">
         <div class="fd-layer-head"><h4>${layerIcon(layer)} ${esc(layer)}</h4><span class="fd-temp">${meta.temp} · ${its.length} 件</span></div>
@@ -860,7 +868,7 @@
     QRSync.start($('#qr-video'), importQrCode, msg => { const t = $('#qr-tip'); if (t) t.textContent = msg; });
   }
   function showAppLayerModal(layer) {
-    const items = ITEMS.filter(i => i.layer === layer);
+    const items = sortByPriority(ITEMS.filter(i => i.layer === layer));
     const meta = LAYER_META[layer] || { temp: '' };
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
