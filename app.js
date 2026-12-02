@@ -130,12 +130,16 @@
   let saveTimer = null;
   let suppressSync = false;
   let lastDateKey = '';
+  function brandFor(name) {
+    return (window.FreshBrand && window.FreshBrand.get(name)) || '';
+  }
   function migrateDemoDates(list) {
     const initials = new Map(ITEMS_INITIAL.map(x => [x.id, x]));
     (list || []).forEach(x => {
       if (!x) return;
       const demo = initials.get(x.id) || ITEMS_INITIAL.find(y => y.name === x.name);
       if (!demo || !demo.expiryDate) return;
+      if (!x.brand && demo.brand) x.brand = demo.brand;
       const saved = new Date(String(x.expiryDate || '').slice(0, 10) + 'T00:00:00');
       const fresh = new Date(demo.expiryDate + 'T00:00:00');
       if (isNaN(saved.getTime()) || Math.abs(saved - fresh) > 120 * 86400000) {
@@ -229,7 +233,7 @@
       if (!name) return;
       const days = Math.max(0, Number(a[3]) || 7);
       const d = new Date(TODAY); d.setDate(d.getDate() + days);
-      ITEMS.push({ id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name,
+      ITEMS.push({ id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, brand: brandFor(name),
         icon: iconForFood(name), layer: defaultLayerForFood(name), purchaseDate: TODAY, expiryDate: iso(d),
         remainingDays: days, freshness: days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green',
         freshPct: days <= 1 ? 15 : days === 2 ? 40 : 90,
@@ -603,7 +607,7 @@
             <span class="al-emoji">${foodIcon(i.name, i.icon)}</span>
             <div class="al-info">
               <div class="al-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
-              <div class="al-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="al-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
             </div>
           </div>`).join('')}
         </div>
@@ -624,7 +628,7 @@
           </div>
           <div class="expiry-list-mini">
             ${shown.length ? shown.map(i => `<div class="expiry-mini-row">
-              <span class="em-ico">${foodIcon(i.name, i.icon)}</span><span class="em-name">${esc(i.name)}</span>
+              <span class="em-ico">${foodIcon(i.name, i.icon)}</span><span class="em-name">${i.brand ? `<span style="color:var(--muted);font-size:13px;font-weight:500">${esc(i.brand)} · </span>` : ''}${esc(i.name)}</span>
               <span class="em-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${i.quantity}${esc(i.unit)}</span>${priorityTag(i)}
             </div>`).join('') : '<div class="expiry-none">这个范围内没有快到期的食材</div>'}
             ${dayItems.length > 4 ? `<button class="expiry-more" data-action="expiry-all">查看全部 ${dayItems.length} 件 ›</button>` : ''}
@@ -677,7 +681,7 @@
             <span class="fd-emoji">${foodIcon(i.name, i.icon)}</span>
             <div class="fd-info">
               <div class="fd-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : FRESHNESS[i.freshness].label}</span>${priorityTag(i)}</div>
-              <div class="fd-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="fd-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
             </div>
             <div class="fd-days ${i.freshness}"><b>${i.remainingDays === 0 ? '!' : i.remainingDays}</b><small>${i.remainingDays === 0 ? '过期' : '天'}</small></div>
           </div>`).join('') || '<div class="muted" style="padding:8px">这层还空着</div>'}
@@ -920,7 +924,7 @@
             <span class="al-emoji">${foodIcon(i.name, i.icon)}</span>
             <div class="al-info">
               <div class="al-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
-              <div class="al-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="al-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
               <div class="al-bar"><span style="width:${i.freshPct}%;background:${FRESHNESS[i.freshness].color}"></span></div>
             </div>
             <div class="al-days ${i.freshness}"><b>${i.remainingDays === 0 ? '!' : i.remainingDays}</b><small>${i.remainingDays === 0 ? '过期' : '天'}</small></div>
@@ -1032,7 +1036,7 @@
         const exp = new Date(TODAY); exp.setDate(exp.getDate() + days);
         const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         newItem = {
-          id: 'it-' + Date.now() + '-' + c.name, name: c.name, icon: foodIcon(c.name, '🥬'),
+          id: 'it-' + Date.now() + '-' + c.name, name: c.name, brand: brandFor(c.name), icon: foodIcon(c.name, '🥬'),
           layer: defaultLayerForFood(c.name), purchaseDate: TODAY, expiryDate: iso(exp),
           remainingDays: days, freshness: 'green', freshPct: 90,
           quantity: c.qty, unit: '份', source: '食谱补货'
@@ -1076,7 +1080,7 @@
         <div class="ck-list">
           ${synced.map(i => `<div class="ck-row">
             <span class="ck-emoji">${foodIcon(i.name, i.icon)}</span>
-            <div class="grow"><div class="ck-name">${esc(i.name)} <span class="pill-tag green">已入库</span></div>
+            <div class="grow"><div class="ck-name">${esc(i.brand ? i.brand + ' ' : '')}${esc(i.name)} <span class="pill-tag green">已入库</span></div>
               <div class="ck-meta">${esc(i.layer)} · ${i.quantity}${esc(i.unit)} · 保质至 ${esc(i.expiryDate)}</div>
             </div>
             <span class="ck-days">${i.remainingDays}天</span>
@@ -1496,7 +1500,7 @@
         const exp = new Date(today); exp.setDate(exp.getDate() + shelf);
         const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         ITEMS.push({
-          id: 'it-' + Date.now() + '-' + r.id, name: r.name, icon: iconForFood(r.name),
+          id: 'it-' + Date.now() + '-' + r.id, name: r.name, brand: brandFor(r.name), icon: iconForFood(r.name),
           layer: preset ? preset.layer : defaultLayerForFood(r.name),
           purchaseDate: today, expiryDate: iso(exp), remainingDays: shelf,
           freshness: 'green', freshPct: 100, quantity: preset ? preset.qty : r.suggestQty,
@@ -1636,7 +1640,7 @@
       const exp = new Date(TODAY); exp.setDate(exp.getDate() + p.days);
       ITEMS.push({
         id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-        name: p.name, icon: iconForFood(p.name), layer: p.layer,
+        name: p.name, brand: brandFor(p.name), icon: iconForFood(p.name), layer: p.layer,
         purchaseDate: TODAY, expiryDate: iso(exp), remainingDays: p.days,
         freshness: p.days <= 1 ? 'red' : p.days === 2 ? 'yellow' : 'green',
         freshPct: p.days <= 1 ? 15 : p.days === 2 ? 40 : 90,
@@ -1682,7 +1686,7 @@
         const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         ITEMS.push({
           id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          name: p.name, icon: iconForFood(p.name), layer: p.layer,
+          name: p.name, brand: brandFor(p.name), icon: iconForFood(p.name), layer: p.layer,
           purchaseDate: TODAY, expiryDate: iso(exp), remainingDays: p.days,
           freshness: 'green', freshPct: 95, quantity: p.qty, unit: p.unit, source: '快速录入'
         });
@@ -2319,7 +2323,7 @@
       existing.quantity += qty;
     } else {
       ITEMS.push({
-        id: 'it-' + Date.now(), name, icon: iconForFood(name), layer: targetLayer,
+        id: 'it-' + Date.now(), name, brand: brandFor(name), icon: iconForFood(name), layer: targetLayer,
         purchaseDate: TODAY, expiryDate: iso(exp), remainingDays: days,
         freshness: days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green',
         freshPct: days <= 1 ? 15 : days === 2 ? 40 : 90,

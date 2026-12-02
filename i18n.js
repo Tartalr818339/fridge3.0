@@ -636,6 +636,10 @@
     '冰箱里还有': 'Already in fridge: ', '记得先核对': 'please check first', '有 ': 'There are ',
     '冰箱里还有这个食材': 'This item is already in your fridge',
     '先看看再决定，不用着急买': 'Check first before buying',
+    '正大': 'Zhengda', '伊利': 'Yili', '蒙牛': 'Mengniu', '佳沃': 'Joyvio',
+    '盒马鲜生': 'Hema', '桃李': 'Tao Li', '祖名': 'Zuming', '圣农': 'Sunner',
+    '安佳': 'Anchor', '洛川': 'Luochuan', '双汇': 'Shuanghui', '味全': 'Wei Chuan',
+    '湾仔码头': 'Wanchai Ferry', '和路雪': "Wall's", '鲜知精选': 'FreshSense Select',
   });
 
   const entries = Object.keys(DICT).sort((a, b) => b.length - a.length);

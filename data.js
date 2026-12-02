@@ -64,6 +64,16 @@ const ITEMS = [
   { id: 'it-19', name: '冰淇淋', icon: '🍦', layer: '冷冻室', purchaseDate: todayISO(-5), expiryDate: todayISO(87), remainingDays: 87, freshness: 'green', freshPct: 98, quantity: 2, unit: '盒', source: '手动录入' }
 ];
 
+const BRAND_BY_NAME = {
+  '鲜鸡蛋': '正大', '全脂牛奶': '伊利', '原味酸奶': '蒙牛', '三文鱼': '佳沃',
+  '西兰花': '盒马鲜生', '番茄': '盒马鲜生', '吐司面包': '桃李', '豆腐': '祖名',
+  '鸡胸肉': '圣农', '奶酪': '安佳', '红苹果': '洛川', '胡萝卜': '盒马鲜生',
+  '生菜': '盒马鲜生', '香肠': '双汇', '蓝莓': '佳沃', '橙汁': '味全',
+  '速冻水饺': '湾仔码头', '冷冻西兰花': '盒马鲜生', '冰淇淋': '和路雪'
+};
+ITEMS.forEach(x => { if (!x.brand) x.brand = BRAND_BY_NAME[x.name] || '鲜知精选'; });
+window.FreshBrand = { get: name => BRAND_BY_NAME[name] || '' };
+
 const ITEMS_INITIAL = ITEMS.map(x => ({ ...x }));
 
 const RESTOCK_ITEMS = [
