@@ -2571,15 +2571,36 @@
 
     const cardW = Math.min(320, window.innerWidth - 32);
     card.style.width = `${cardW}px`;
-    const left = Math.max(16, Math.min(window.innerWidth - cardW - 16, window.innerWidth / 2 - cardW / 2));
-    card.style.left = `${left}px`;
-    card.style.top = 'auto';
-    card.style.bottom = 'auto';
-    if (step.target === '.tab-add' || rect.bottom > window.innerHeight - 180) {
-      card.style.top = '68px';
+    const cardH = card.offsetHeight || 260;
+    const gap = 12;
+    const safeTop = 64;
+    const safeBottom = window.innerHeight - 84;
+    const maxTop = Math.max(safeTop, safeBottom - cardH);
+
+    let left = rect.left + rect.width / 2 - cardW / 2;
+    left = Math.max(12, Math.min(window.innerWidth - cardW - 12, left));
+
+    let top;
+    if (step.target === '.phone-frame') {
+      top = maxTop;
     } else {
-      card.style.bottom = window.innerWidth <= 520 ? '86px' : '84px';
+      const belowTop = rect.bottom + gap;
+      const aboveTop = rect.top - cardH - gap;
+      const belowFits = belowTop >= safeTop && belowTop + cardH <= safeBottom;
+      const aboveFits = aboveTop >= safeTop && aboveTop + cardH <= safeBottom;
+      if (belowFits) top = belowTop;
+      else if (aboveFits) top = aboveTop;
+      else {
+        const belowSpace = safeBottom - rect.bottom - gap;
+        const aboveSpace = rect.top - gap - safeTop;
+        top = belowSpace >= aboveSpace ? belowTop : aboveTop;
+      }
+      top = Math.max(safeTop, Math.min(maxTop, top));
     }
+
+    card.style.left = `${left}px`;
+    card.style.top = `${top}px`;
+    card.style.bottom = 'auto';
   }
 
   function finishTour() {
@@ -2964,6 +2985,11 @@
     if (route && PAGE_TITLES[route]) STATE.appPage = route;
     const module = qp.get('module');
     if (module) STATE.homeModule = module;
+    if (qp.get('tour') === '1') setTimeout(() => {
+      startTour();
+      const st = Number(qp.get('step'));
+      if (Number.isFinite(st) && st >= 0 && st < TOUR_STEPS.length) { tourStep = st; renderTourStep(); }
+    }, 200);
     const modal = qp.get('modal');
     if (modal) setTimeout(() => {
       if (modal === 'add-photo') showAddModal('photo');
