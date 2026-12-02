@@ -129,6 +129,34 @@
   let authMode = 'login';
   let saveTimer = null;
   let suppressSync = false;
+  let lastDateKey = '';
+  function refreshItemDates(list) {
+    const base = new Date(TODAY + 'T00:00:00');
+    (list || []).forEach(x => {
+      if (!x || !x.expiryDate) return;
+      const exp = new Date(String(x.expiryDate).slice(0, 10) + 'T00:00:00');
+      if (isNaN(exp.getTime())) return;
+      const days = Math.max(0, Math.round((exp - base) / 86400000));
+      x.remainingDays = days;
+      x.freshness = days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green';
+      if (days <= 1) x.freshPct = Math.min(Number(x.freshPct) || 18, 18);
+      else if (days === 2) x.freshPct = Math.min(Number(x.freshPct) || 42, 42);
+    });
+  }
+  function refreshTodayAndItems() {
+    TODAY = window.FreshToday ? window.FreshToday.refresh() : TODAY;
+    refreshItemDates(ITEMS);
+    refreshItemDates(ITEMS_INITIAL);
+    lastDateKey = TODAY;
+  }
+  function checkDailyDate() {
+    const next = window.FreshToday ? window.FreshToday.get() : TODAY;
+    if (next === lastDateKey) return false;
+    refreshTodayAndItems();
+    renderApp();
+    schedulePersist();
+    return true;
+  }
   function dataSnapshot() {
     return {
       items: ITEMS.map(x => ({ ...x })),
@@ -156,7 +184,7 @@
   function applySnapshot(s) {
     if (!s) return false;
     try {
-      if (Array.isArray(s.items)) { ITEMS.length = 0; s.items.forEach(x => ITEMS.push({ ...x })); }
+      if (Array.isArray(s.items)) { ITEMS.length = 0; s.items.forEach(x => ITEMS.push({ ...x })); refreshItemDates(ITEMS); }
       if (Array.isArray(s.restock)) STATE.restock = s.restock.map(x => ({ ...x }));
       if (Array.isArray(s.cart)) STATE.cart = s.cart.map(x => ({ ...x }));
       if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
@@ -228,6 +256,7 @@
         s.items.forEach(a => ITEMS.push({ id: a[0], name: a[1], layer: a[2], quantity: a[3], unit: a[4],
           expiryDate: a[5], remainingDays: a[6], freshness: a[7], freshPct: a[8], source: a[9],
           icon: a[10] || '', purchaseDate: a[11] || '', photo: a[12] || '' }));
+        refreshItemDates(ITEMS);
       }
       if (Array.isArray(s.restock)) STATE.restock = s.restock.map(a => ({ id: a[0], name: a[1], suggestQty: a[2], unit: a[3], source: a[4], status: a[5] }));
       if (Array.isArray(s.cart)) STATE.cart = s.cart.map(a => ({ sku: a[0], name: a[1], qty: a[2], price: a[3], selected: a[4] !== false, fromRestockId: a[5] || '' }));
@@ -2997,7 +3026,10 @@
       else if (modal === 'sf') showSfConfig();
     }, 120);
   } catch (e) {}
+  refreshTodayAndItems();
   renderApp();
+  setInterval(checkDailyDate, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDailyDate(); });
   // 先判断登录态：已登录→恢复数据并进入；未登录→显示登录界面
   if (ACCT && ACCT.current()) {
     const saved = ACCT.load();
