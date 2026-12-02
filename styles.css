@@ -735,3 +735,19 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 
 .sf-config{margin:6px 0}
 .sf-tip{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px}
+
+/* 到期筛选：四项等宽，避免最后一项被裁切 */
+.expiry-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;-webkit-mask-image:none;mask-image:none}
+.expiry-tab{min-width:0;font-size:14px;padding:6px 4px;gap:3px;white-space:nowrap}
+.expiry-tab i{min-width:18px;height:18px;line-height:18px;padding:0 2px;font-size:12px}
+.expiry-mini-row .em-name,.expiry-mini-row .em-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expiry-mini-row .em-meta{flex:none;max-width:42%}
+
+/* 识别确认弹窗 */
+.rc-list{display:flex;flex-direction:column;gap:10px;max-height:46vh;overflow-y:auto;margin-bottom:14px}
+.rc-row{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--paper)}
+.rc-row .bc-field:last-child{margin-bottom:0}
+.rc-row .bc-field label input[type=checkbox]{width:auto;margin-right:6px;vertical-align:-1px}
+.modal-card h3,.modal-card p,.setting-row .sr-sub,.photo-source label p{overflow-wrap:anywhere}
+.setting-row .grow{min-width:0}
+

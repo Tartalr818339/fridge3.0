@@ -571,9 +571,81 @@
     '份': 'serving',
   });
 
+  Object.assign(DICT, {
+    '早上好，今天想吃些什么': 'Good morning, what would you like to eat?',
+    '件食材': ' items', '个分区': ' zones', '临期': 'expiring soon',
+    '这些食材快要到期了': 'These items are expiring soon',
+    '按紧急程度查看，越靠前越先吃': 'Sorted by urgency - eat the soonest first',
+    '已过期': 'Expired', '1天内': '≤1d', '2天内': '≤2d', '3天内': '≤3d',
+    '查看全部': 'View all', '优先吃': 'Eat first', '全选': 'Select all',
+    '合计': 'Total', '结算': 'Checkout', '删除所选': 'Delete selected',
+    '请先勾选要结算的商品': 'Please select items to checkout',
+    '确定下单吗？': 'Place this order?', '确认下单': 'Confirm order',
+    '确认识别结果': 'Confirm recognition',
+    '请核对识别结果，可修改名称和保质期': 'Please review. You can edit the name and shelf life.',
+    '保质期（天）': 'Shelf life (days)', '确认入库': 'Confirm & add',
+    '识别结果': 'Recognition result', '识别包装': 'Recognize package',
+    '拍摄包装': 'Take package photo', '相册里的包装': 'Package from album',
+    '直接读包装文字': 'reads package text directly', '尝试扫条码': 'tries barcode scanning',
+    '查不到可': 'If not found, ', '请先识别包装': 'Please recognize a package first',
+    '已识别包装，请核对信息': 'Package recognized, please review',
+    '没识别出来，请手动填写': 'Not recognized, please fill in manually',
+    '信息来自 AI 视觉识别，保质期按包装或常识估算，请按实际修改。': 'Info from AI vision. Shelf life estimated from the package or common sense; please adjust.',
+    '信息来自 Open Food Facts，保质期是按品类估算，请按包装实际修改。': 'Info from Open Food Facts. Shelf life estimated by category; please adjust.',
+    '正在用 AI 识别包装（含保质期）…': 'Recognizing package with AI (incl. shelf life)...',
+    '正在识别包装条码…': 'Reading package barcode...',
+    'AI 识别成功，请核对信息': 'AI recognized it. Please review.',
+    'AI 识别失败（': 'AI recognition failed (', '），改用条码识别': '), falling back to barcode',
+    '当前浏览器不支持条码扫描；请在设置里导入 AI 密钥，或手动填写': 'This browser cannot scan barcodes; import an AI key in Settings or fill in manually',
+    '没识别到条码，请手动填写或配置 AI 密钥': 'No barcode found; fill in manually or configure an AI key',
+    '没查到该商品，请手动填写': 'Product not found; please fill in manually',
+    '识别成功，请核对信息': 'Recognized. Please review.', '识别失败：': 'Recognition failed: ',
+    '请先上传照片并完成识别': 'Please upload a photo and complete recognition',
+    '没有可入库的识别结果': 'No recognized items to add',
+    '识别完成，点「识别并入库」确认': 'Recognition complete. Tap Confirm to add.',
+    '识别到食材（点可移除）：': 'Recognized items (tap to remove):',
+    '新手教程': 'Tutorial', '查看新手教程': 'View tutorial',
+    '下单成功': 'Order placed', '买好的食材已经放进冰箱清单': 'Purchased items have been added to your fridge list',
+    '查看我的冰箱': 'View my fridge', '继续购物': 'Continue shopping',
+    '已打开你的冰箱，新食材已入库': 'Fridge opened, new items added',
+    '拍照或从相册导入，AI 自动识别入库': 'Take a photo or import from your album for auto recognition',
+    '识别包装，自动带出具体商品名和保质期': 'Recognize packaging and fill in the exact product name and shelf life',
+    '核对并入库': 'Review & add',
+    '识别结果（点可移除）：': 'Recognized items (tap to remove):',
+    '没有勾选要入库的食材': 'No items selected to add',
+    '件商品，下单后会自动同步到冰箱': 'items. They will be synced to your fridge after ordering',
+    ' 份 · ': ' servings · ',
+    '重新查看核心功能引导': 'Review the guided tour', '查看': 'View',
+    '暂无识别记录': 'No recognition history', '还没选菜': 'No dish selected yet',
+    '这个范围内没有快到期的食材': 'No expiring items in this range',
+    '还剩 ': 'Expires in ', ' 天': ' days',
+    '商品名称': 'Product name', '关闭': 'Close', '食材名称': 'Food name',
+    '这些食材快到期了': 'These items are expiring soon',
+    '按紧急程度查看，越靠前越该先吃': 'Sorted by urgency - eat the soonest first',
+    '页面预览请用手机内底部导航': 'Use the bottom navigation in the mobile preview',
+    'Reset数据': 'Reset data', '分区': 'Zones', '首页': 'Home',
+    '手机': 'phone', '数据': ' data', '了': '', '这些': 'These',
+    '连接状态 · 使用设置': 'Connection status · Settings', '已连接': 'Connected',
+    '在线状态': 'Online status', '电量': 'Battery', '上次更新': 'Last updated',
+    '已配网': 'configured', '和冰箱屏互传食材、购物车与设置': 'Sync food, cart and settings with the fridge screen',
+    '生成码': 'Generate code', '扫码导入': 'Scan to import',
+    '今天想吃什么': 'What to eat today', '分钟': ' min',
+    '最近识别': 'Recent recognition', '已开启': 'On', '未开启': 'Off',
+    '未登录': 'Not logged in', '或': ' or ',
+    '条码': 'barcode', '文字': 'text',
+    '冰箱里还有': 'Already in fridge: ', '记得先核对': 'please check first', '有 ': 'There are ',
+    '冰箱里还有这个食材': 'This item is already in your fridge',
+    '先看看再决定，不用着急买': 'Check first before buying',
+  });
+
   const entries = Object.keys(DICT).sort((a, b) => b.length - a.length);
+  const RAW_TITLE = document.title;
   let lang = 'zh';
   try { lang = localStorage.getItem(LANG_KEY) || 'zh'; } catch (e) {}
+  try {
+    const forced = new URLSearchParams(location.search).get('lang');
+    if (forced === 'en' || forced === 'zh') lang = forced;
+  } catch (e) {}
 
   function translate(text) {
     if (!text || lang !== 'en') return text;
@@ -605,13 +677,37 @@
     let n;
     while ((n = it.nextNode())) fn(n);
   }
-  const roots = () => ['#app', '.app-topbar', '.app-dock', '.tab-bar', '#modal-root', '#tour-root', '#toast-root', '#auth-root']
+  const origAttr = new WeakMap();
+  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  function translateAttrs(root, toEn) {
+    if (!root) return;
+    const els = root.querySelectorAll ? Array.from(root.querySelectorAll('*')) : [];
+    if (root.attributes) els.unshift(root);
+    els.forEach(el => {
+      ATTRS.forEach(name => {
+        const cur = el.getAttribute(name);
+        if (!cur || !/[\u4e00-\u9fff]/.test(cur)) return;
+        let store = origAttr.get(el);
+        if (!store) { store = {}; origAttr.set(el, store); }
+        if (!(name in store)) store[name] = cur;
+        const base = store[name];
+        const next = toEn ? translate(base) : base;
+        if (next !== cur) el.setAttribute(name, next);
+      });
+    });
+  }
+  const roots = () => ['#app', '#app-content', '#app-topbar', '#app-tabbar', '#dock-root',
+    '#modal-root', '#tour-root', '#toast-root', '#auth-root', '#intro-root', '.app-outer-bar']
     .map(s => document.querySelector(s)).filter(Boolean);
 
   function apply() {
     observer.disconnect();
     try {
-      roots().forEach(r => walk(r, lang === 'en' ? translateNode : restoreNode));
+      roots().forEach(r => {
+        walk(r, lang === 'en' ? translateNode : restoreNode);
+        translateAttrs(r, lang === 'en');
+      });
+      document.title = lang === 'en' ? translate(RAW_TITLE) : RAW_TITLE;
     } finally {
       reconnect();
     }

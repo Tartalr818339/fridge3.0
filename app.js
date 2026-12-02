@@ -764,6 +764,7 @@
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
+      <div class="setting-row"><span class="sr-ico">🧭</span><div><div class="sr-title">新手教程</div><div class="sr-sub">重新查看核心功能引导</div></div><button class="mini-btn" data-action="tour-restart">查看</button></div>
       <div class="setting-row"><span class="sr-ico">🤖</span><div><div class="sr-title">AI 识别密钥</div><div class="sr-sub">${sfKey() ? '已配置硅基流动 · ' + esc(sfModel()) : '未配置 · 点此填入硅基流动 API Key'}</div></div><button class="mini-btn" data-action="sf-config">${sfKey() ? '修改' : '配置'}</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
@@ -954,6 +955,26 @@
 
   /* ============ 下单 → 自动同步到冰箱食材库 ============ */
   function doCheckout() {
+    const chosen = STATE.cart.filter(c => c.selected !== false);
+    if (!chosen.length) { toast('请先勾选要结算的商品'); return; }
+    const total = chosen.reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 1), 0);
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">🛒</div>
+          <div class="grow"><h3>确定下单吗？</h3><p>共 ${chosen.length} 件商品，下单后会自动同步到冰箱</p></div>
+          <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="al-list">
+          ${chosen.map(c => `<div class="al-row"><span class="ck-emoji">${foodIcon(c.name, '🥬')}</span><div class="grow"><div class="ck-name">${esc(c.name)}</div><div class="ck-meta">${Number(c.qty) || 1} 份 · ¥${((Number(c.price) || 0) * (Number(c.qty) || 1)).toFixed(2)}</div></div></div>`).join('')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px;align-items:baseline;margin:12px 0 4px"><span style="color:var(--muted);font-size:15px">合计</span><b style="font-size:20px">¥${total.toFixed(2)}</b></div>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-modal">取消</button><button class="btn btn-primary grow" data-action="checkout-confirm">确认下单</button></div>
+      </div>
+    </div>`;
+  }
+  function confirmCheckout() { closeModal(); performCheckout(); }
+  function performCheckout() {
     const chosen = STATE.cart.filter(c => c.selected !== false);
     if (!chosen.length) { toast('请先勾选要结算的商品'); return; }
     const synced = [];
@@ -1691,7 +1712,6 @@
             <label for="af-photos"><span class="ac-orb">${dishIcon('📷')}</span><p>拍照识别</p></label>
             <label for="af-library"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册导入</p></label>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin:-2px 0 8px">${sfKey() ? '✓ AI 已接入：可识别包装文字与保质期' : '未配置 AI 密钥：当前用本地模型，看不懂包装文字。可在设置里导入密钥。'}</div>
           <input type="file" id="af-photos" accept="image/*" capture="environment" multiple />
           <input type="file" id="af-library" accept="image/*" multiple />
           <div class="photo-shots" id="photo-shots"></div>
@@ -1705,12 +1725,11 @@
             <label for="af-barcode"><span class="ac-orb">${dishIcon('📊')}</span><p>拍摄包装</p></label>
             <label for="af-barcode-photo"><span class="ac-orb">${dishIcon('🖼️')}</span><p>相册里的包装</p></label>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin:-2px 0 8px">${sfKey() ? '✓ AI 已接入：直接读包装文字，不必有条码' : '未配置 AI 密钥：只能扫条码，且部分浏览器不支持；建议先去设置导入密钥。'}</div>
           <input type="file" id="af-barcode" accept="image/*" capture="environment" />
           <input type="file" id="af-barcode-photo" accept="image/*" />
           <div class="photo-shots" id="photo-shots"></div>
         </div>
-        <div class="photo-fallback">有 AI 密钥时直接读包装文字；没有则尝试扫条码。查不到可<a data-action="add-tab" data-mode="manual">手动录入</a></div>
+        <div class="photo-fallback">识别包装文字或条码，查不到可<a data-action="add-tab" data-mode="manual">手动录入</a></div>
         <div class="add-preview" id="ap-preview"></div>`;
     }
     if (addMode === 'manual' && addBatch) return batchPanel();
@@ -1738,13 +1757,13 @@
   }
   function addSubtitle() {
     if (addMode === 'photo') return '拍照或从相册导入，AI 自动识别入库';
-    if (addMode === 'package') return '扫包装条码，自动识别名称和保质期';
+    if (addMode === 'package') return '识别包装，自动带出具体商品名和保质期';
     if (addMode === 'manual' && addBatch) return '一次记多件，确认后一起入库';
     if (addMode === 'manual') return '手动填写，也可以点话筒说出来';
     return '说一句或写一句，自动拆成食材';
   }
   function addPrimaryLabel() {
-    if (addMode === 'photo' || addMode === 'package') return '识别并入库';
+    if (addMode === 'photo' || addMode === 'package') return '核对并入库';
     return (addMode === 'text' || (addMode === 'manual' && addBatch)) ? '识别食材' : '确认添加';
   }
   // ImageNet 标签 → 中文食材（MobileNet 在浏览器本地推理，识别结果按此表映射）
@@ -1919,7 +1938,7 @@
       const url = await fileToDataUrl(f);
       imgParts.push({ type: 'image_url', image_url: { url } });
     }
-    const prompt = '你是食材识别助手。识别照片里的所有食材或食品包装。只返回一个 JSON 数组，不要任何解释文字。每个元素格式：{"name":"食材中文名","days":保质期天数整数}。规则：1) name 用简短通用中文名（如“鸡蛋”“全脂牛奶”“土豆”“牛腩”），不要品牌型号；2) days 根据包装保质期或常识估算，生鲜1-7天、果蔬5-20天、常温食品30-365天；3) 最多8项；4) 只输出数组。';
+    const prompt = '你是商品识别助手。仔细看照片里的食品包装文字，返回包装上印着的完整商品名（例如“阿萨姆奶茶”“伊利纯牛奶”“乐事薯片”），不要改成笼统类别。只返回 JSON 数组，不要解释。每个元素格式：{"name":"包装上的具体商品名","days":保质期天数整数}。规则：1) 优先读包装正面中文商品名，没有中文就读英文原名；2) 生鲜没有包装时用简短通用名；3) days 根据包装保质期或常识估算，生鲜1-7天、果蔬5-20天、常温食品30-365天；4) 最多8项；5) 只输出数组。';
     const body = {
       model: sfModel(),
       messages: [{ role: 'user', content: [
@@ -1977,6 +1996,8 @@
 
   // ---------------- 包装条码识别 ----------------
   let barcodeState = null; // { name, days, layer, icon }
+  let pendingRecognition = null; // [{ name, days, unit, selected }]
+  let recognitionConfirmSource = '';
   async function detectBarcode(img) {
     const Detector = window.BarcodeDetector;
     if (!Detector) return null;
@@ -2011,6 +2032,59 @@
       };
     } catch (e) { return null; }
   }
+  function renderRecognitionPreview(items, source) {
+    const pv = $('#ap-preview'); if (!pv) return;
+    pendingRecognition = (items || []).map(x => ({ name: x.name, days: Number(x.days) || 7, unit: x.unit || '份', selected: true }));
+    pv.style.display = 'block';
+    delete pv.dataset.barcodeReady;
+    delete pv.dataset.barcodeSource;
+    pv.dataset.recognitionReady = '1';
+    pv.dataset.recognitionSource = source || '识别';
+    pv.dataset.photoNames = JSON.stringify(pendingRecognition.map(x => x.name));
+    pv.dataset.photoItems = JSON.stringify(pendingRecognition);
+    pv.innerHTML = '<div style="font-size:15px;color:var(--muted);margin-bottom:6px">🔍 识别结果（点可移除）：</div>' +
+      pendingRecognition.map((n, i) => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n.name)}"><span>🥗</span><span>${esc(n.name)} <span style="color:var(--muted);font-size:13px">保质 ${n.days} 天</span></span><span style="color:var(--muted)">✕</span></button>`).join('');
+  }
+  function showRecognitionConfirm() {
+    const rows = pendingRecognition || [];
+    if (!rows.length) { toast('没有可入库的识别结果'); return; }
+    const pv = $('#ap-preview');
+    recognitionConfirmSource = (pv && pv.dataset.recognitionSource) || '识别';
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card rc-modal" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">${dishIcon('✅')}</div>
+          <div class="grow"><h3>确认识别结果</h3><p>请核对识别结果，可修改名称和保质期</p></div>
+          <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="rc-list">
+          ${rows.map((r, i) => `<div class="rc-row" data-row="${i}">
+            <div class="bc-field"><label><input type="checkbox" class="rc-sel" checked /> ${esc(r.name)}</label></div>
+            <div class="bc-field"><label>名称</label><input class="rc-name" value="${esc(r.name)}" placeholder="商品名称" /></div>
+            <div class="bc-field"><label>保质期（天）</label><input class="rc-days" type="number" min="1" value="${Number(r.days) || 7}" /></div>
+          </div>`).join('')}
+        </div>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-modal">取消</button><button class="btn btn-primary grow" data-action="recognition-confirm">确认入库</button></div>
+      </div>
+    </div>`;
+  }
+  function confirmRecognition() {
+    const card = modalRoot.querySelector('.rc-modal'); if (!card) return;
+    const added = [];
+    Array.from(card.querySelectorAll('.rc-row')).forEach(row => {
+      const sel = row.querySelector('.rc-sel');
+      if (sel && !sel.checked) return;
+      const nameEl = row.querySelector('.rc-name');
+      const name = nameEl ? nameEl.value.trim() : '';
+      if (!name) return;
+      const daysEl = row.querySelector('.rc-days');
+      const days = Math.max(1, Number(daysEl && daysEl.value) || 7);
+      added.push(addNewItem(name, 1, '份', defaultLayerForFood(name), days, true, recognitionConfirmSource || '识别'));
+    });
+    pendingRecognition = null;
+    closeModal();
+    if (added.length) announceAdded(added); else toast('没有勾选要入库的食材');
+  }
   function renderBarcodeResult(info) {
     const pv = $('#ap-preview'); if (!pv) return;
     pv.style.display = 'block';
@@ -2033,6 +2107,8 @@
     pv.style.display = 'block';
     delete pv.dataset.barcodeReady;
     delete pv.dataset.barcodeSource;
+    delete pv.dataset.recognitionReady;
+    delete pv.dataset.recognitionSource;
     if (shots) shots.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="包装照片" />`;
     const hasSF = !!sfKey();
     pv.innerHTML = `<div style="font-size:15px;color:var(--muted)">🔍 ${hasSF ? '正在用 AI 识别包装（含保质期）…' : '正在识别包装条码…'}</div>`;
@@ -2040,8 +2116,7 @@
       if (hasSF) {
         try {
           const items = await recognizeViaSiliconFlow([file]);
-          const first = items[0];
-          renderBarcodeResult({ found: true, source: 'ai', name: first.name, days: first.days });
+          renderRecognitionPreview(items, 'AI 包装识别');
           toast('AI 识别成功，请核对信息');
           return;
         } catch (e) {
@@ -2073,6 +2148,10 @@
     const shots = $('#photo-shots');
     pv.style.display = 'block';
     delete pv.dataset.photoNames;
+    delete pv.dataset.recognitionReady;
+    delete pv.dataset.recognitionSource;
+    delete pv.dataset.barcodeReady;
+    delete pv.dataset.barcodeSource;
     const fileList = Array.from(files || []).filter(f => f && /^image\//.test(f.type));
     if (!fileList.length) { pv.innerHTML = ''; toast('请选择图片'); return; }
     // 先把拍到的照片显示在框里（不释放 URL，缩略图要一直显示）
@@ -2100,12 +2179,9 @@
         names = await recognizeViaLocal(fileList);
       }
       if (!names.length) { toast('没识别出食材，请换张更清晰的照片或用手动录入'); pv.innerHTML = ''; return; }
-      pv.innerHTML = '<div style="font-size:15px;color:var(--muted);margin-bottom:6px">🔍 识别到食材（点可移除）：</div>' +
-        names.map((n, i) => `<button type="button" class="ap-row" data-action="photo-remove-name" data-name="${esc(n)}"><span>🥗</span><span>${esc(n)}${items && items[i] && items[i].days ? ` <span style="color:var(--muted);font-size:13px">保质 ${items[i].days} 天</span>` : ''}</span><span style="color:var(--muted)">✕</span></button>`).join('');
-      pv.dataset.photoNames = JSON.stringify(names);
-      if (items) pv.dataset.photoItems = JSON.stringify(items);
-      else delete pv.dataset.photoItems;
-      toast('识别完成，点「识别并入库」确认');
+      const previewItems = items ? items.map(x => ({ name: x.name, days: x.days, unit: '份' })) : names.map(n => ({ name: n, days: 7, unit: '份' }));
+      renderRecognitionPreview(previewItems, hasSF ? '拍照识别' : '本地识别');
+      toast('识别完成，点「核对并入库」确认');
     } catch (e) {
       pv.innerHTML = '';
       toast('识别失败：' + (e.message || '请重试'));
@@ -2156,7 +2232,7 @@
         <div class="add-tabs">
           <button class="add-tab ${addMode==='manual'?'active':''}" data-action="add-tab" data-mode="manual">${dishIcon('✍️')} 手动<i>推荐</i></button>
           <button class="add-tab ${addMode==='photo'?'active':''}" data-action="add-tab" data-mode="photo">${dishIcon('📷')} 拍照识别</button>
-          <button class="add-tab ${addMode==='package'?'active':''}" data-action="add-tab" data-mode="package">${dishIcon('📊')} 扫包装</button>
+          <button class="add-tab ${addMode==='package'?'active':''}" data-action="add-tab" data-mode="package">${dishIcon('📊')} 识别包装</button>
         </div>
         ${addMode === 'manual' ? `<div class="batch-toggle">
           <button class="batch-seg ${!addBatch?'active':''}" data-action="add-batch" data-batch="single">单件</button>
@@ -2212,22 +2288,13 @@
   function addSave() {
     if (addMode === 'photo') {
       const pv = $('#ap-preview');
-      if (!pv || !pv.dataset.photoNames) { toast('请先上传照片并完成识别'); return; }
-      let names = [];
-      try { names = JSON.parse(pv.dataset.photoNames); } catch (e) { names = []; }
-      if (!names.length) { toast('没有可入库的识别结果'); return; }
-      let items = null;
-      try { items = pv.dataset.photoItems ? JSON.parse(pv.dataset.photoItems) : null; } catch (e) { items = null; }
-      const added = names.map(name => {
-        const hit = items && items.find(x => x.name === name);
-        const days = hit && hit.days > 0 ? hit.days : 7;
-        return addNewItem(name, 1, '份', defaultLayerForFood(name), days, true, '拍照识别');
-      });
-      closeModal(); announceAdded(added);
+      if (!pv || !pv.dataset.recognitionReady) { toast('请先上传照片并完成识别'); return; }
+      showRecognitionConfirm();
       return;
     }
     if (addMode === 'package') {
       const pv = $('#ap-preview');
+      if (pv && pv.dataset.recognitionReady) { showRecognitionConfirm(); return; }
       if (!pv || !pv.dataset.barcodeReady) { toast('请先识别包装'); return; }
       const name = (($('#bc-name') && $('#bc-name').value) || '').trim();
       const days = +($('#bc-days') && $('#bc-days').value || 30);
@@ -2698,8 +2765,10 @@
       }
       if (a === 'add-batch') { addBatch = actionEl.dataset.batch === 'batch'; renderAddPanel(); return; }
       if (a === 'add-save') { addSave(); return; }
+      if (a === 'recognition-confirm') { confirmRecognition(); return; }
       if (a === 'ai-view-steps') { showAiSteps(); return; }
       if (a === 'checkout') { doCheckout(); return; }
+      if (a === 'checkout-confirm') { confirmCheckout(); return; }
       if (a === 'view-fridge') { closeModal(); STATE.appPage = 'fridge'; renderApp(); toast('已打开你的冰箱，新食材已入库'); return; }
       if (a === 'ai-open' || a === 'ai-change') { showAiModal(); return; }
       if (a === 'ai-quick') { renderAiResult(actionEl.dataset.q); return; }
@@ -2711,16 +2780,16 @@
       }
       if (a === 'photo-remove-name') {
         const pv = $('#ap-preview');
-        if (!pv || !pv.dataset.photoNames) return;
-        let names = [];
-        try { names = JSON.parse(pv.dataset.photoNames); } catch (e) { names = []; }
-        names = names.filter(n => n !== actionEl.dataset.name);
-        pv.dataset.photoNames = JSON.stringify(names);
-        if (pv.dataset.photoItems) {
-          try {
-            const items = JSON.parse(pv.dataset.photoItems).filter(x => x.name !== actionEl.dataset.name);
-            pv.dataset.photoItems = JSON.stringify(items);
-          } catch (e) {}
+        if (!pv) return;
+        pendingRecognition = (pendingRecognition || []).filter(x => x.name !== actionEl.dataset.name);
+        if (pendingRecognition.length) {
+          pv.dataset.photoNames = JSON.stringify(pendingRecognition.map(x => x.name));
+          pv.dataset.photoItems = JSON.stringify(pendingRecognition);
+        } else {
+          delete pv.dataset.recognitionReady;
+          delete pv.dataset.photoNames;
+          delete pv.dataset.photoItems;
+          pv.innerHTML = '';
         }
         actionEl.remove();
         return;
@@ -2885,6 +2954,19 @@
     });
   }
   window.addEventListener('storage', handleLinkEvent);
+  try {
+    const qp = new URLSearchParams(location.search);
+    const route = qp.get('page');
+    if (route && PAGE_TITLES[route]) STATE.appPage = route;
+    const module = qp.get('module');
+    if (module) STATE.homeModule = module;
+    const modal = qp.get('modal');
+    if (modal) setTimeout(() => {
+      if (modal === 'add-photo') showAddModal('photo');
+      else if (modal === 'add-package') showAddModal('package');
+      else if (modal === 'sf') showSfConfig();
+    }, 120);
+  } catch (e) {}
   renderApp();
   // 先判断登录态：已登录→恢复数据并进入；未登录→显示登录界面
   if (ACCT && ACCT.current()) {
