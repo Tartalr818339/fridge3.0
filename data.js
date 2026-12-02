@@ -59,8 +59,8 @@ const ITEMS = [
   { id: 'it-14', name: '香肠', icon: '🌭', layer: '冷藏室中层', purchaseDate: todayISO(-4), expiryDate: todayISO(2), remainingDays: 2, freshness: 'yellow', freshPct: 38, quantity: 2, unit: '根', source: '手动录入' },
   { id: 'it-15', name: '蓝莓', icon: '🫐', layer: '果蔬抽屉', purchaseDate: todayISO(-1), expiryDate: todayISO(6), remainingDays: 6, freshness: 'green', freshPct: 76, quantity: 2, unit: '盒', source: 'NFC 碰一碰' },
   { id: 'it-16', name: '橙汁', icon: '🧃', layer: '冷藏室上层', purchaseDate: todayISO(-2), expiryDate: todayISO(7), remainingDays: 7, freshness: 'green', freshPct: 82, quantity: 1, unit: '瓶', source: '手动录入' },
-  { id: 'it-17', name: '速冻水饺', icon: '🥟', layer: '冷冻室', purchaseDate: todayISO(-17), expiryDate: todayISO(75), remainingDays: 75, freshness: 'green', freshPct: 95, quantity: 1, unit: '袋', source: '手动录入' },
-  { id: 'it-18', name: '冷冻西兰花', icon: '🥦', layer: '冷冻室', purchaseDate: todayISO(-12), expiryDate: todayISO(80), remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
+  { id: 'it-17', name: '速冻水饺', icon: '🥟', layer: '冷冻室', purchaseDate: todayISO(-5), expiryDate: todayISO(75), remainingDays: 75, freshness: 'green', freshPct: 95, quantity: 1, unit: '袋', source: '手动录入' },
+  { id: 'it-18', name: '冷冻西兰花', icon: '🥦', layer: '冷冻室', purchaseDate: todayISO(-4), expiryDate: todayISO(80), remainingDays: 80, freshness: 'green', freshPct: 92, quantity: 1, unit: '袋', source: 'NFC 碰一碰' },
   { id: 'it-19', name: '冰淇淋', icon: '🍦', layer: '冷冻室', purchaseDate: todayISO(-5), expiryDate: todayISO(87), remainingDays: 87, freshness: 'green', freshPct: 98, quantity: 2, unit: '盒', source: '手动录入' }
 ];
 

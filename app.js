@@ -130,6 +130,20 @@
   let saveTimer = null;
   let suppressSync = false;
   let lastDateKey = '';
+  function migrateDemoDates(list) {
+    const initials = new Map(ITEMS_INITIAL.map(x => [x.id, x]));
+    (list || []).forEach(x => {
+      if (!x) return;
+      const demo = initials.get(x.id) || ITEMS_INITIAL.find(y => y.name === x.name);
+      if (!demo || !demo.expiryDate) return;
+      const saved = new Date(String(x.expiryDate || '').slice(0, 10) + 'T00:00:00');
+      const fresh = new Date(demo.expiryDate + 'T00:00:00');
+      if (isNaN(saved.getTime()) || Math.abs(saved - fresh) > 120 * 86400000) {
+        x.purchaseDate = demo.purchaseDate;
+        x.expiryDate = demo.expiryDate;
+      }
+    });
+  }
   function refreshItemDates(list) {
     const base = new Date(TODAY + 'T00:00:00');
     (list || []).forEach(x => {
@@ -184,7 +198,7 @@
   function applySnapshot(s) {
     if (!s) return false;
     try {
-      if (Array.isArray(s.items)) { ITEMS.length = 0; s.items.forEach(x => ITEMS.push({ ...x })); refreshItemDates(ITEMS); }
+      if (Array.isArray(s.items)) { ITEMS.length = 0; s.items.forEach(x => ITEMS.push({ ...x })); migrateDemoDates(ITEMS); refreshItemDates(ITEMS); }
       if (Array.isArray(s.restock)) STATE.restock = s.restock.map(x => ({ ...x }));
       if (Array.isArray(s.cart)) STATE.cart = s.cart.map(x => ({ ...x }));
       if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
@@ -256,6 +270,7 @@
         s.items.forEach(a => ITEMS.push({ id: a[0], name: a[1], layer: a[2], quantity: a[3], unit: a[4],
           expiryDate: a[5], remainingDays: a[6], freshness: a[7], freshPct: a[8], source: a[9],
           icon: a[10] || '', purchaseDate: a[11] || '', photo: a[12] || '' }));
+        migrateDemoDates(ITEMS);
         refreshItemDates(ITEMS);
       }
       if (Array.isArray(s.restock)) STATE.restock = s.restock.map(a => ({ id: a[0], name: a[1], suggestQty: a[2], unit: a[3], source: a[4], status: a[5] }));
