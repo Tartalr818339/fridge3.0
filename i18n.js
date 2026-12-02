@@ -618,7 +618,7 @@
     '重新查看核心功能引导': 'Review the guided tour', '查看': 'View',
     '暂无识别记录': 'No recognition history', '还没选菜': 'No dish selected yet',
     '这个范围内没有快到期的食材': 'No expiring items in this range',
-    '还剩 ': 'Expires in ', ' 天': ' days',
+    '还剩 ': 'Expires in ', ' 天': 'd',
     '商品名称': 'Product name', '关闭': 'Close', '食材名称': 'Food name',
     '这些食材快到期了': 'These items are expiring soon',
     '按紧急程度查看，越靠前越该先吃': 'Sorted by urgency - eat the soonest first',

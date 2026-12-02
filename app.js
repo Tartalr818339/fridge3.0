@@ -575,9 +575,6 @@
     const dayItems = expiryItems();
     const shown = dayItems.slice(0, 4);
     return `<div class="alert-banner">
-        <span class="ab-ico">⏰</span>
-        <div class="grow"><h4>这些食材快到期了（${soonItems.length} 件）</h4>
-          <p>按紧急程度查看，越靠前越该先吃</p>
           <div class="expiry-tabs">
             ${windows.map(w => `<button class="expiry-tab ${sel === w.d ? 'active' : ''}" data-action="expiry-day" data-day="${w.d}">${w.label}<i>${soonItems.filter(w.test).length}件</i></button>`).join('')}
           </div>
@@ -588,7 +585,6 @@
             </div>`).join('') : '<div class="expiry-none">这个范围内没有快到期的食材</div>'}
             ${dayItems.length > 4 ? `<button class="expiry-more" data-action="expiry-all">查看全部 ${dayItems.length} 件 ›</button>` : ''}
           </div>
-        </div>
       </div>`;
   }
 
