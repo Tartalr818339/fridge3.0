@@ -15,9 +15,9 @@ html{-webkit-text-size-adjust:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
   color:var(--ink); background:
-    radial-gradient(1100px 600px at 12% -5%,#E8F3EB 0%,transparent 55%),
-    radial-gradient(900px 500px at 100% 0%,#FBF2E0 0%,transparent 45%),
-    #F3F7F4;
+    radial-gradient(1100px 600px at 12% -5%,#E9F4ED 0%,transparent 55%),
+    radial-gradient(900px 500px at 100% 0%,#EDF6F0 0%,transparent 45%),
+    #EDF5EF;
   min-height:100vh;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:14px;padding:22px 0;
@@ -27,7 +27,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .btn{padding:9px 16px;border-radius:10px;font-size:15px;font-weight:600;transition:.2s}
 .btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
 .btn-ghost:hover,.btn-ghost:active{border-color:var(--green);color:var(--green-deep)}
-.btn-primary{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(29,185,84,.25)}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(75,169,124,.20)}
 .btn-primary:hover,.btn-primary:active{background:#3C956B}
 .btn-block{width:100%;padding:13px;border-radius:12px;font-size:16px;font-weight:700}
 .chip{font-size:15px;font-weight:600;padding:7px 14px;border-radius:999px;background:#F1F5F2;color:var(--ink-2);transition:.2s}
@@ -78,13 +78,13 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:16px;color:#6B7C72;min-width:52px}
 .tab .tab-ico{font-size:21px;line-height:1}
 .tab.active{color:var(--green-deep);font-weight:700}
-.tab-add{width:62px;min-width:62px;height:52px;min-height:52px;flex:none;border-radius:17px;background:linear-gradient(145deg,#6FB992,#3F8E6D);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 8px 20px rgba(14,124,58,.35);transform:translateY(-10px);transition:.2s}
+.tab-add{width:62px;min-width:62px;height:52px;min-height:52px;flex:none;border-radius:17px;background:linear-gradient(145deg,#6FB992,#3F8E6D);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 8px 20px rgba(63,142,109,.25);transform:translateY(-10px);transition:.2s}
 .tab-add-ico{font-size:26px;line-height:1;font-weight:300}
 .tab-add-label{font-size:14px;font-weight:800}
 .tab-add:active{transform:translateY(-7px) scale(.96)}
 
 /* App 通用 */
-.app-hero{background:linear-gradient(135deg,#E5F2EA,#F7FAF8);color:var(--ink);border:1px solid #D5E8DC;border-radius:18px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.app-hero{background:linear-gradient(135deg,#F0F7F2,#FFFFFF);color:var(--ink);border:1px solid #DCEBE1;border-radius:18px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
 .app-hero::after{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;background:rgba(75,169,124,.10)}
 .app-hero h2{font-size:19px;position:relative}
 .app-hero p{font-size:15px;color:#64796D;margin-top:3px;position:relative}
@@ -107,7 +107,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .module-switch{display:flex;gap:5px;padding:4px;margin-bottom:12px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
 .module-tab{flex:1;min-height:38px;border-radius:10px;font-size:15px;font-weight:700;color:var(--ink-2);transition:.2s}
 .module-tab:hover{color:var(--green-deep)}
-.module-tab.active{background:var(--green);color:#fff;box-shadow:0 4px 12px rgba(15,180,95,.28)}
+.module-tab.active{background:var(--green-soft);color:var(--green-deep);border:1px solid #C9E3D3;box-shadow:0 2px 8px rgba(75,169,124,.12)}
 .home-module{animation:moduleIn .25s ease}
 @keyframes moduleIn{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 .home-recipe-list{display:flex;flex-direction:column;gap:8px}
@@ -202,7 +202,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .fv-arrow{font-size:22px;color:#9AA79F;flex:none}
 
 /* 冰箱食材库（手机端） */
-.fridge-hero{background:linear-gradient(135deg,#DCE9E0,#EBF3ED);color:var(--ink);border:1px solid #C9DDCF;border-radius:20px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
+.fridge-hero{background:linear-gradient(135deg,#F0F7F2,#FFFFFF);color:var(--ink);border:1px solid #DCEBE1;border-radius:20px;padding:18px;margin-bottom:14px;position:relative;overflow:hidden}
 .hero-back{position:relative;display:inline-flex;align-items:center;min-height:34px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:4px 12px;font-size:15px;margin-bottom:8px}
 .fridge-hero h2{font-size:20px;position:relative}
 .fridge-hero p{font-size:16px;color:#5C7163;margin-top:4px;position:relative}
@@ -233,7 +233,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .fd-days.yellow{color:var(--yellow-deep)}
 .fd-days.red{color:var(--red-deep)}
 
-.alert-banner{display:block;background:linear-gradient(135deg,#FBF3E4,#FFFDF8);border:1px solid #EADFC6;border-radius:16px;padding:10px;margin:0 -6px 10px}
+.alert-banner{display:block;background:linear-gradient(135deg,#FFF8E9,#FFFDF7);border:1px solid #F0DCAE;border-radius:16px;padding:10px;margin:0 -6px 10px}
 .alert-banner .ab-ico,.alert-banner h4,.alert-banner p{display:none}
 .expire-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .expire-chip{font-size:15px;padding:4px 9px;border-radius:8px;font-weight:700}
@@ -406,8 +406,8 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .cart-total b{font-size:18px;color:#E4393C}
 
 /* 设备 */
-.device-card{background:linear-gradient(135deg,#DCE9E0,#EBF3ED);color:var(--ink);border:1px solid #C9DDCF;border-radius:18px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
-.device-card::after{content:"";position:absolute;right:-20px;bottom:-30px;width:120px;height:120px;border:20px solid rgba(29,185,84,.07);border-radius:50%}
+.device-card{background:linear-gradient(135deg,#F0F7F2,#FFFFFF);color:var(--ink);border:1px solid #DCEBE1;border-radius:18px;padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.device-card::after{content:"";position:absolute;right:-20px;bottom:-30px;width:120px;height:120px;border:20px solid rgba(75,169,124,.07);border-radius:50%}
 .device-card h3{font-size:18px}
 .device-card p{font-size:15px;color:#5C7163;margin-top:3px}
 .device-status{display:flex;gap:8px;margin-top:14px;position:relative}
@@ -471,12 +471,12 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .layer-mini .lm-open{flex:none;margin-top:auto;padding-top:4px}
 
 /* ============ 到期天数筛选：柔和分段控制器 ============ */
-.expiry-tabs{display:flex;gap:5px;margin-top:0;padding:5px;border-radius:13px;background:rgba(249,239,220,.9)}
+.expiry-tabs{display:flex;gap:5px;margin-top:0;padding:5px;border-radius:13px;background:rgba(255,250,238,.9)}
 .expiry-tabs::-webkit-scrollbar{display:none}
-.expiry-tab{flex:none;min-width:68px;min-height:48px;padding:8px 6px;border-radius:10px;background:#F8ECD3;border:1px solid #E3D5B6;color:#6B5B42;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:.18s}
-.expiry-tab.active{background:#B9A17B;border-color:#A08A68;color:#fff;box-shadow:0 2px 8px rgba(120,100,70,.18)}
-.expiry-tab i{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;min-width:22px;height:20px;padding:0 4px;line-height:1;text-align:center;font-size:13px;font-weight:700;border-radius:999px;background:rgba(120,100,70,.12);color:#6B5B42}
-.expiry-tab.active i{background:rgba(255,255,255,.25);color:#fff}
+.expiry-tab{flex:none;min-width:68px;min-height:48px;padding:8px 6px;border-radius:10px;background:#FFF8E8;border:1px solid #EFE0C0;color:#7A6848;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:.18s}
+.expiry-tab.active{background:var(--green-soft);border-color:#C9E3D3;color:var(--green-deep);box-shadow:0 2px 8px rgba(75,169,124,.14)}
+.expiry-tab i{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;min-width:22px;height:20px;padding:0 4px;line-height:1;text-align:center;font-size:13px;font-weight:700;border-radius:999px;background:rgba(120,100,70,.10);color:#7A6848}
+.expiry-tab.active i{background:rgba(75,169,124,.12);color:var(--green-deep)}
 .expiry-list-mini{margin-top:10px;display:flex;flex-direction:column;gap:7px}
 .expiry-mini-row{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.82);border-radius:10px;padding:9px 10px;font-size:16px;color:#6B5B42}
 .expiry-mini-row .em-ico{font-size:20px}
