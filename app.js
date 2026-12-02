@@ -2424,8 +2424,8 @@
     STATE.restock = tourSnapshot.restock.map(x => ({ ...x }));
     STATE.cart = tourSnapshot.cart.map(x => ({ ...x }));
     STATE.checked = new Set(tourSnapshot.checked);
-    STATE.appPage = tourSnapshot.appPage;
-    STATE.homeModule = tourSnapshot.homeModule || 'expiry';
+    STATE.appPage = 'home';
+    STATE.homeModule = 'expiry';
     tourSnapshot = null;
     renderApp();
   }

@@ -474,9 +474,9 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .expiry-tabs{display:flex;gap:5px;margin-top:0;padding:5px;border-radius:13px;background:rgba(255,250,238,.9)}
 .expiry-tabs::-webkit-scrollbar{display:none}
 .expiry-tab{flex:none;min-width:68px;min-height:48px;padding:8px 6px;border-radius:10px;background:#FFF8E8;border:1px solid #EFE0C0;color:#7A6848;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:.18s}
-.expiry-tab.active{background:var(--green-soft);border-color:#C9E3D3;color:var(--green-deep);box-shadow:0 2px 8px rgba(75,169,124,.14)}
+.expiry-tab.active{background:#EEF3E7;border-color:#D6E3CE;color:#4F7A52;box-shadow:0 2px 8px rgba(79,122,82,.12)}
 .expiry-tab i{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;min-width:22px;height:20px;padding:0 4px;line-height:1;text-align:center;font-size:13px;font-weight:700;border-radius:999px;background:rgba(120,100,70,.10);color:#7A6848}
-.expiry-tab.active i{background:rgba(75,169,124,.12);color:var(--green-deep)}
+.expiry-tab.active i{background:rgba(79,122,82,.12);color:#4F7A52}
 .expiry-list-mini{margin-top:10px;display:flex;flex-direction:column;gap:7px}
 .expiry-mini-row{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.82);border-radius:10px;padding:9px 10px;font-size:16px;color:#6B5B42}
 .expiry-mini-row .em-ico{font-size:20px}
