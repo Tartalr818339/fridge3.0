@@ -475,7 +475,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .expiry-tabs::-webkit-scrollbar{display:none}
 .expiry-tab{flex:none;min-width:68px;min-height:48px;padding:8px 6px;border-radius:10px;background:#F8ECD3;border:1px solid #E3D5B6;color:#6B5B42;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px;transition:.18s}
 .expiry-tab.active{background:#B9A17B;border-color:#A08A68;color:#fff;box-shadow:0 2px 8px rgba(120,100,70,.18)}
-.expiry-tab i{font-style:normal;min-width:22px;height:20px;line-height:20px;padding:0 3px;text-align:center;font-size:14px;font-weight:700;border-radius:999px;background:rgba(120,100,70,.12);color:#6B5B42}
+.expiry-tab i{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal;min-width:22px;height:20px;padding:0 4px;line-height:1;text-align:center;font-size:13px;font-weight:700;border-radius:999px;background:rgba(120,100,70,.12);color:#6B5B42}
 .expiry-tab.active i{background:rgba(255,255,255,.25);color:#fff}
 .expiry-list-mini{margin-top:10px;display:flex;flex-direction:column;gap:7px}
 .expiry-mini-row{display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.82);border-radius:10px;padding:9px 10px;font-size:16px;color:#6B5B42}
@@ -738,7 +738,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 /* 到期筛选：四项等宽，避免最后一项被裁切 */
 .expiry-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;-webkit-mask-image:none;mask-image:none}
 .expiry-tab{min-width:0;font-size:15px;padding:8px 4px;gap:3px;white-space:nowrap}
-.expiry-tab i{min-width:20px;height:19px;line-height:19px;padding:0 2px;font-size:12px}
+.expiry-tab i{min-width:22px;height:20px;padding:0 3px;line-height:1;font-size:12px}
 .expiry-mini-row .em-name,.expiry-mini-row .em-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .expiry-mini-row .em-meta{flex:none;max-width:42%}
 
