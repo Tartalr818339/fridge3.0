@@ -774,3 +774,8 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .fd-detail-row span{color:var(--muted)}
 .fd-detail-row b{text-align:right}
 
+/* 食材品牌标签 */
+.brand-badge{display:inline-flex;align-items:center;margin-right:6px;padding:1px 7px;border-radius:999px;background:#EAF7EF;color:#1E7B4B;border:1px solid #C9E3D3;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap;vertical-align:1px}
+.al-name .brand-badge,.fd-name .brand-badge,.cart-item-title .brand-badge,.ck-name .brand-badge,.de-name .brand-badge{font-size:11px}
+.modal-head h3 .brand-badge{font-size:12px}
+

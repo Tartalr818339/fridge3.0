@@ -655,6 +655,7 @@
     '导入并入库': 'Import & add', '临期提醒': 'Expiry reminder', '短信提醒': 'SMS remind',
     '开启通知': 'Enable alerts', '知道了': 'Got it', '需要尽快处理': 'need attention',
     '已请求系统通知权限': 'Notification permission requested',
+    '查看需要尽快吃的食材': 'See items to eat soon',
   });
 
   const entries = Object.keys(DICT).sort((a, b) => b.length - a.length);

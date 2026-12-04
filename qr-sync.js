@@ -5,12 +5,20 @@
   }
 
   function encodeFast(groups) {
-    return 'FS1|' + groups.map(group => group.map(row => row.join('*')).join(';')).join('|');
+    const payload = LZString.compressToEncodedURIComponent(JSON.stringify(groups));
+    return 'FS2|' + payload;
   }
 
   function decode(code) {
     const text = String(code || '').trim();
     if (text.startsWith('FS1|')) return { v: 1, fast: true, raw: text };
+    if (text.startsWith('FS2|')) {
+      const raw = LZString.decompressFromEncodedURIComponent(text.slice(4));
+      if (!raw) throw new Error('同步码格式不正确');
+      const groups = JSON.parse(raw);
+      if (!Array.isArray(groups)) throw new Error('同步码格式不正确');
+      return { v: 1, fast: true, groups: groups };
+    }
     const raw = LZString.decompressFromEncodedURIComponent(text);
     if (!raw) throw new Error('同步码格式不正确');
     const state = JSON.parse(raw);
@@ -22,10 +30,14 @@
     if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
       qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
     }
-    const qr = qrcode(0, 'L');
-    qr.addData(code);
-    qr.make();
-    return qr.createSvgTag(4, 2);
+    const build = level => {
+      const qr = qrcode(0, level);
+      qr.addData(code);
+      qr.make();
+      return qr.createSvgTag(6, 4);
+    };
+    try { return build('M'); }
+    catch (e) { return build('L'); }
   }
 
   let stream = null;

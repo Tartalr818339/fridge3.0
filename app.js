@@ -154,6 +154,7 @@
       if (!x) return;
       const demo = initials.get(x.id) || ITEMS_INITIAL.find(y => y.name === x.name);
       if (demo && !x.brand && demo.brand) x.brand = demo.brand;
+      if (!x.iconImg && window.FreshStyleIcon) x.iconImg = window.FreshStyleIcon.get(x.name) || '';
       if (!x.expiryDate) return;
       const saved = new Date(String(x.expiryDate).slice(0, 10) + 'T00:00:00');
       if (isNaN(saved.getTime())) return;
@@ -861,6 +862,7 @@
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
+      <div class="setting-row"><span class="sr-ico">⏰</span><div><div class="sr-title">临期提醒</div><div class="sr-sub">查看需要尽快吃的食材</div></div><button class="mini-btn" data-action="expiry-notice-open">查看</button></div>
       <div class="setting-row"><span class="sr-ico">🧭</span><div><div class="sr-title">新手教程</div><div class="sr-sub">重新查看核心功能引导</div></div><button class="mini-btn" data-action="tour-restart">查看</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
@@ -1042,7 +1044,7 @@
     closeModal(); renderApp(); announceAdded(added);
   }
 
-  const EXPIRY_NOTICE_KEY = 'freshSense3.expiryNotice';
+  const EXPIRY_NOTICE_KEY = 'freshSense3.expiryNotice.v2';
   function showExpiryNoticeModal(items, body) {
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
@@ -1073,6 +1075,12 @@
       try { new Notification('鲜知临期提醒', { body: body.slice(0, 120) }); } catch (e) {}
     }
     setTimeout(() => showExpiryNoticeModal(soon, body), 600);
+  }
+  function openExpiryNotice() {
+    const soon = ITEMS.filter(i => i.remainingDays <= 2 && i.remainingDays >= 0);
+    if (!soon.length) { toast('暂时没有临期食材'); return; }
+    const body = soon.map(i => `${i.name}${i.remainingDays === 0 ? '已过期' : '剩' + i.remainingDays + '天'}`).join('、');
+    showExpiryNoticeModal(soon, body);
   }
 
   function showFridgeModelModal() {
@@ -2833,7 +2841,7 @@
             return `<div class="daily-expiry-row ${urgent ? 'urgent' : ''}">
               <span class="de-emoji">${foodVisual(i, i.name, i.icon)}</span>
               <div class="de-info">
-                <div class="de-name">${esc(i.name)}</div>
+                <div class="de-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)}</div>
                 <div class="de-meta">${esc(i.quantity)}${esc(i.unit)} · ${remainingText(i)} ${priorityTag(i)}</div>
               </div>
               <span class="de-days">${remainingText(i)}</span>
@@ -2888,7 +2896,7 @@
     if (actionEl) {
       const a = actionEl.dataset.action;
       if (a === 'close-modal') {
-        if (e.target.closest('[data-stop]')) return;
+        if (actionEl.classList.contains('modal-overlay') && e.target.closest('[data-stop]')) return;
         closeModal(); return;
       }
       if (a === 'close-app-layer' || a === 'close-ai' || a === 'close-checkout') { aiResultSeq++; closeModal(); return; }
@@ -2922,6 +2930,7 @@
       if (a === 'shop-import') { importShopOrder(); return; }
       if (a === 'shop-open') { window.open(actionEl.dataset.url, '_blank', 'noopener'); return; }
       if (a === 'expiry-notice-sms') { window.location.href = 'sms:?body=' + encodeURIComponent(actionEl.dataset.body || ''); return; }
+      if (a === 'expiry-notice-open') { openExpiryNotice(); return; }
       if (a === 'expiry-notice-permission') {
         if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
         toast('已请求系统通知权限');
