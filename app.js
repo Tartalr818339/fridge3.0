@@ -563,7 +563,7 @@
       <div class="result-card">
         <div class="result-card-head"><div class="rc-icon" style="background:var(--yellow-soft)">${dishIcon('🍳')}</div><div><h4>今日食谱推荐</h4><p>先用掉快到期的食材</p></div></div>
         <div class="result-card-body">
-          ${RECIPES.slice(0,2).map(r => `<button class="mini-line" data-recipe="${r.id}" style="width:100%;text-align:left"><span>${dishIcon(r.emoji)}</span><span class="ml-name">${esc(r.name)} · ${r.minutes} 分钟</span><span style="color:var(--green-deep);font-size:15px">${r.expiring.length ? '快到期优先' : '查看'}</span></button>`).join('')}
+          ${liveRecipes().slice(0,2).map(r => `<button class="mini-line" data-recipe="${r.id}" style="width:100%;text-align:left"><span>${dishIcon(r.emoji)}</span><span class="ml-name">${esc(r.name)} · ${r.minutes} 分钟</span><span style="color:var(--green-deep);font-size:15px">${r.expiringDetail.length ? '用掉临期' + esc(r.expiringDetail[0].name) : '查看'}</span></button>`).join('')}
         </div>
       </div>`;
   }
@@ -617,6 +617,41 @@
     const pool = ITEMS.filter(i => i.remainingDays >= 0 && i.remainingDays <= 3);
     const win = expiryWindows().find(w => w.d === STATE.expiryDay) || expiryWindows()[3];
     return pool.filter(win.test).sort((a, b) => a.remainingDays - b.remainingDays);
+  }
+
+  // 今日食谱：按冰箱当前真实食材实时计算，临期食材优先、越紧急越靠前。
+  // 每次调用都重新读取 ITEMS，食材或日期一变，推荐立即跟着变。
+  function fridgeItemFor(name) {
+    const n = String(name || '').trim();
+    if (!n) return null;
+    return ITEMS.find(i => i.name === n)
+      || ITEMS.find(i => i.name.includes(n) || n.includes(i.name)) || null;
+  }
+  function liveRecipes() {
+    const urgent = ITEMS.filter(i => Number.isFinite(i.remainingDays) && i.remainingDays >= 1 && i.remainingDays <= 3)
+      .sort((a, b) => a.remainingDays - b.remainingDays);
+    const urgentMap = new Map();
+    urgent.forEach(i => { if (!urgentMap.has(i.name)) urgentMap.set(i.name, i); });
+    return RECIPES.map(r => {
+      const ingredients = (r.ingredients || []).map(x => {
+        const name = typeof x === 'string' ? x : x.name;
+        const item = fridgeItemFor(name);
+        return { ...(typeof x === 'object' ? x : { name }), have: !!item, item };
+      });
+      const expiringDetail = ingredients
+        .filter(x => urgentMap.has(x.name))
+        .map(x => ({ name: x.name, days: urgentMap.get(x.name).remainingDays }))
+        .sort((a, b) => a.days - b.days);
+      const expiring = expiringDetail.map(x => x.name);
+      const haveCount = ingredients.filter(x => x.have).length;
+      // 越紧急权重越高：剩 1 天 = 9 分、2 天 = 8 分、3 天 = 7 分，可叠加
+      const urgency = expiringDetail.reduce((s, d) => s + (10 - Math.min(d.days, 3)), 0);
+      return { ...r, ingredients, expiring, expiringDetail, haveCount, urgency };
+    }).sort((a, b) => {
+      if (b.urgency !== a.urgency) return b.urgency - a.urgency;
+      if (b.haveCount !== a.haveCount) return b.haveCount - a.haveCount;
+      return 0;
+    });
   }
   function priorityTag(item) {
     if (!item) return '';
@@ -681,10 +716,12 @@
   }
 
   function homeRecipeModule() {
+    const list = liveRecipes();
     return `<div class="sec-title">今日食谱 <button class="more" data-go="recipes">全部食谱 ›</button></div>
-      <div class="home-recipe-list">${RECIPES.slice(0, 3).map(r => `<button class="home-recipe" data-recipe="${r.id}">
+      <div class="recipe-live-tip">🔄 根据冰箱临期食材实时更新${list[0] && list[0].expiringDetail.length ? ` · 先做「${esc(list[0].name)}」用掉快到期的${esc(list[0].expiringDetail.map(d => d.name).join('、'))}` : ''}</div>
+      <div class="home-recipe-list">${list.slice(0, 3).map(r => `<button class="home-recipe" data-recipe="${r.id}">
         <span class="hr-emoji"><img src="${r.image}" alt="" loading="lazy" /></span>
-        <span class="grow"><b>${esc(r.name)}</b><small>⏱ ${r.minutes} 分钟 · ${r.ingredients.filter(x => x.have).length}/${r.ingredients.length} 食材已有</small></span>
+        <span class="grow"><b>${esc(r.name)}</b><small>⏱ ${r.minutes} 分钟 · ${r.haveCount}/${r.ingredients.length} 食材已有</small>${r.expiringDetail.length ? `<small class="hr-expiring">⏰ 临期：${esc(r.expiringDetail.map(d => d.name + '（剩' + d.days + '天）').join('、'))}</small>` : ''}</span>
         <span class="hr-go">›</span>
       </button>`).join('')}</div>`;
   }
@@ -751,35 +788,42 @@
   }
 
   function pageRecipes() {
-    return `<div class="app-hero"><h2>今日食谱</h2><p>优先用掉快到期的食材</p></div>
+    const all = liveRecipes();
+    const shown = recipesExpanded ? all : all.slice(0, 3);
+    return `<div class="app-hero"><h2>今日食谱</h2><p>根据冰箱临期食材实时排序，先把快到期的吃掉</p></div>
       <div class="ai-entry" data-action="ai-open">
         <div class="ai-entry-top"><span class="ai-orb">🍳</span><div><h4>今天吃什么</h4></div><span class="ai-arrow">›</span></div>
-        <div class="ai-entry-chips">${RECIPES.slice(0, 3).map(r => `<button type="button" data-action="ai-quick" data-q="${esc(r.name)}">${esc(r.name)}</button>`).join('')}</div>
+        <div class="ai-entry-chips">${all.slice(0, 3).map(r => `<button type="button" data-action="ai-quick" data-q="${esc(r.name)}">${esc(r.name)}</button>`).join('')}</div>
       </div>
-      <div class="sec-title">全部食谱 <span class="more">共 ${RECIPES.length} 道</span></div>
-      ${(recipesExpanded ? RECIPES : RECIPES.slice(0, 3)).map(r => `<button class="result-card" data-recipe="${r.id}" style="width:100%;text-align:left">
+      <div class="recipe-live-tip">🔄 实时联动冰箱：临期食材越多、越紧急的菜排得越靠前</div>
+      <div class="sec-title">推荐食谱 <span class="more">共 ${all.length} 道</span></div>
+      ${shown.map(r => `<button class="result-card" data-recipe="${r.id}" style="width:100%;text-align:left">
         <div style="display:flex;gap:12px;padding:12px;align-items:center">
           <div class="recipe-thumb"><img src="${r.image}" alt="" loading="lazy" /></div>
           <div class="grow"><div style="font-size:15px;font-weight:700">${esc(r.name)}</div>
-            <div class="muted" style="margin-top:3px">⏱ ${r.minutes} 分钟</div>
-            ${r.expiring.length ? `<span class="pill-tag yellow" style="margin-top:5px;display:inline-block">⏰ 用掉临期${r.expiring.map(esc).join('、')}</span>` : ''}
+            <div class="muted" style="margin-top:3px">⏱ ${r.minutes} 分钟 · ${r.haveCount}/${r.ingredients.length} 食材已有</div>
+            ${r.expiringDetail.length ? `<span class="pill-tag yellow" style="margin-top:5px;display:inline-block">⏰ 用掉临期 ${esc(r.expiringDetail.map(d => d.name + '（剩' + d.days + '天）').join('、'))}</span>` : ''}
           </div><span style="color:var(--muted)">›</span>
         </div></button>`).join('')}
-      ${RECIPES.length > 3 ? `<button class="more-btn" data-action="toggle-recipes">${recipesExpanded ? '收起' : `查看更多（${RECIPES.length - 3} 道）`} ›</button>` : ''}`;
+      ${all.length > 3 ? `<button class="more-btn" data-action="toggle-recipes">${recipesExpanded ? '收起' : `查看更多（${all.length - 3} 道）`} ›</button>` : ''}`;
   }
 
   function pageRecipe() {
-    const r = RECIPES.find(x => x.id === STATE.recipeId) || RECIPES[0];
+    const r = liveRecipes().find(x => x.id === STATE.recipeId) || liveRecipes()[0];
+    const expiringOf = name => r.expiringDetail.find(d => d.name === name);
     return `<button class="back-link" data-go="recipes">‹ 返回食谱列表</button>
       <div class="recipe-banner" style="background:${r.thumb}"><img class="rb-photo" src="${r.image}" alt="" /><div class="rb-copy"><h2>${esc(r.name)}</h2><p>⏱ ${r.minutes} 分钟 · 5 星好评</p></div></div>
-      ${r.expiring.length ? `<div class="expiring-tip">⏰ <span>用得快到期的食材：<b>${r.expiring.map(esc).join('、')}</b>，今天做正合适</span></div>` : ''}
-      <div class="sec-title">所需食材 <span class="more">标注「已有 / 需补充」</span></div>
-      <div class="card">${r.ingredients.map(ing => `<div class="ing-item">
+      ${r.expiringDetail.length ? `<div class="expiring-tip">⏰ <span>用得快到期的食材：<b>${esc(r.expiringDetail.map(d => d.name + '（还剩' + d.days + '天）').join('、'))}</b>，今天做正合适</span></div>` : ''}
+      <div class="sec-title">所需食材 <span class="more">按冰箱现有食材实时标注</span></div>
+      <div class="card">${r.ingredients.map(ing => {
+        const ex = expiringOf(ing.name);
+        return `<div class="ing-item">
           <span class="ing-check ${ing.have ? 'have' : 'miss'}">${ing.have ? '✓' : '+'}</span>
           <span class="ing-name">${esc(ing.name)}</span>
-          ${r.expiring.includes(ing.name) ? '<span class="pill-tag yellow">快到期</span>' : ''}
+          ${ex ? `<span class="pill-tag yellow">快到期 · 剩${ex.days}天</span>` : ''}
           <span class="ing-flag ${ing.have ? 'have' : 'miss'}">${ing.have ? '已有' : '需补充'}</span>
-        </div>`).join('')}</div>
+        </div>`;
+      }).join('')}</div>
       ${r.ingredients.some(x => !x.have) ? `<button class="btn btn-primary btn-block" data-add-missing="${r.id}" style="margin-top:12px">把缺的食材加入购物车</button>` : ''}
       <div class="sec-title">做法步骤</div>
       <div class="card">${r.steps.map((s, i) => `<div class="step-item"><span class="step-num">${i+1}</span><span>${esc(s)}</span></div>`).join('')}</div>
@@ -1490,7 +1534,7 @@
           <button class="btn btn-primary" data-action="ai-submit">看看怎么做</button>
         </div>
         <div class="ai-chips">
-          ${RECIPES.slice(0, 3).map(r => `<button class="ai-chip" data-action="ai-quick" data-q="${esc(r.name)}">${dishIcon(r.emoji)} ${esc(r.name)}</button>`).join('')}
+          ${liveRecipes().slice(0, 3).map(r => `<button class="ai-chip" data-action="ai-quick" data-q="${esc(r.name)}">${dishIcon(r.emoji)} ${esc(r.name)}</button>`).join('')}
           <button class="ai-chip" data-action="ai-quick" data-q="可乐鸡翅">🍗 可乐鸡翅</button>
         </div>
       </div>
@@ -3166,7 +3210,7 @@
     if (recipeBtn) { closeModal(); STATE.recipeId = recipeBtn.dataset.recipe; STATE.appPage = 'recipe'; renderApp(); return; }
     const addMissingBtn = e.target.closest('[data-add-missing]');
     if (addMissingBtn) {
-      const r = RECIPES.find(x => x.id === addMissingBtn.dataset.addMissing);
+      const r = liveRecipes().find(x => x.id === addMissingBtn.dataset.addMissing);
       r.ingredients.filter(x => !x.have).forEach(ing => {
         const sku = skuByName(ing.name);
         addToCart(sku || null, null, ing.name);
