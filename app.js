@@ -798,7 +798,7 @@
       <div class="recipe-live-tip">🔄 实时联动冰箱：临期食材越多、越紧急的菜排得越靠前</div>
       <div class="sec-title">推荐食谱 <span class="more">共 ${all.length} 道</span></div>
       ${shown.map(r => `<button class="result-card" data-recipe="${r.id}" style="width:100%;text-align:left">
-        <div style="display:flex;gap:12px;padding:12px;align-items:center">
+        <div style="display:flex;gap:12px;padding:14px;align-items:center">
           <div class="recipe-thumb"><img src="${r.image}" alt="" loading="lazy" /></div>
           <div class="grow"><div style="font-size:15px;font-weight:700">${esc(r.name)}</div>
             <div class="muted" style="margin-top:3px">⏱ ${r.minutes} 分钟 · ${r.haveCount}/${r.ingredients.length} 食材已有</div>
@@ -2484,7 +2484,7 @@
           <button class="batch-seg ${addBatch?'active':''}" data-action="add-batch" data-batch="batch">批量</button>
         </div>` : ''}
         <div id="add-panel"></div>
-        <div class="modal-actions" style="margin-top:14px">
+        <div class="modal-actions" style="margin-top:12px">
           <button class="btn btn-ghost grow" data-action="close-app-layer">取消</button>
           <button class="btn btn-primary grow" data-action="add-save">${addPrimaryLabel()}</button>
         </div>
