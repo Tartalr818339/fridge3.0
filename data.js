@@ -190,29 +190,31 @@ const PRODUCT_MAPPING = {
   'SKU-APPLE-5': '红苹果',
   'SKU-WINGS-500': '鸡翅',
   'SKU-GARLIC-1': '大蒜',
-  'SKU-ONION-3': '洋葱'
+  'SKU-ONION-3': '洋葱',
+  'SKU-COLA-330': '可乐'
 };
 
 const PRODUCTS = [
-  { sku: 'SKU-EGG-6', name: '谷饲鲜鸡蛋 6 枚装', emoji: '🥚', price: 12.9 },
-  { sku: 'SKU-MILK-1L', name: '全脂鲜牛奶 1L', emoji: '🥛', price: 15.8 },
-  { sku: 'SKU-NOODLE-2', name: '手擀面条 2 包', emoji: '🍜', price: 9.9 },
-  { sku: 'SKU-LEMON-3', name: '新鲜柠檬 3 个', emoji: '🍋', price: 8.8 },
-  { sku: 'SKU-YOGURT-4', name: '原味酸奶 4 杯', emoji: '🥣', price: 19.9 },
-  { sku: 'SKU-SALMON-1', name: '挪威三文鱼 1 块', emoji: '🐟', price: 39.9 },
-  { sku: 'SKU-TOMATO-4', name: '沙瓤番茄 4 个装', emoji: '🍅', price: 9.9 },
-  { sku: 'SKU-POTATO-1', name: '黄心土豆 1 斤装', emoji: '🥔', price: 6.9 },
-  { sku: 'SKU-BEEF-500', name: '新鲜牛腩 500g', emoji: '🥩', price: 45.9 },
-  { sku: 'SKU-TOFU-2', name: '嫩豆腐 2 盒装', emoji: '🧈', price: 6.9 },
-  { sku: 'SKU-BROCCOLI-1', name: '有机西兰花 1 颗', emoji: '🥦', price: 5.9 },
-  { sku: 'SKU-CHICKEN-500', name: '去皮鸡胸肉 500g', emoji: '🍗', price: 18.9 },
-  { sku: 'SKU-CHEESE-1', name: '马苏里拉奶酪 1 袋', emoji: '🧀', price: 22.9 },
-  { sku: 'SKU-BREAD-1', name: '全麦吐司面包 1 袋', emoji: '🍞', price: 8.9 },
-  { sku: 'SKU-BLUEBERRY-1', name: '云南蓝莓 1 盒', emoji: '🫐', price: 16.9 },
-  { sku: 'SKU-APPLE-5', name: '红苹果 5 个装', emoji: '🍎', price: 12.9 },
-  { sku: 'SKU-WINGS-500', name: '鲜鸡翅 500g', emoji: '🍗', price: 26.9 },
-  { sku: 'SKU-GARLIC-1', name: '紫皮大蒜 1 袋', emoji: '🧄', price: 3.9 },
-  { sku: 'SKU-ONION-3', name: '黄皮洋葱 3 个', emoji: '🧅', price: 4.9 }
+  { sku: 'SKU-EGG-6', name: '谷饲鲜鸡蛋 6 枚装', brand: '正大', emoji: '🥚', price: 12.9 },
+  { sku: 'SKU-MILK-1L', name: '全脂鲜牛奶 1L', brand: '伊利', emoji: '🥛', price: 15.8 },
+  { sku: 'SKU-NOODLE-2', name: '手擀面条 2 包', brand: '陈克明', emoji: '🍜', price: 9.9 },
+  { sku: 'SKU-LEMON-3', name: '新鲜柠檬 3 个', brand: '盒马鲜生', emoji: '🍋', price: 8.8 },
+  { sku: 'SKU-YOGURT-4', name: '原味酸奶 4 杯', brand: '蒙牛', emoji: '🥣', price: 19.9 },
+  { sku: 'SKU-SALMON-1', name: '挪威三文鱼 1 块', brand: '佳沃', emoji: '🐟', price: 39.9 },
+  { sku: 'SKU-TOMATO-4', name: '沙瓤番茄 4 个装', brand: '盒马鲜生', emoji: '🍅', price: 9.9 },
+  { sku: 'SKU-POTATO-1', name: '黄心土豆 1 斤装', brand: '盒马鲜生', emoji: '🥔', price: 6.9 },
+  { sku: 'SKU-BEEF-500', name: '新鲜牛腩 500g', brand: '恒都', emoji: '🥩', price: 45.9 },
+  { sku: 'SKU-TOFU-2', name: '嫩豆腐 2 盒装', brand: '祖名', emoji: '🧈', price: 6.9 },
+  { sku: 'SKU-BROCCOLI-1', name: '有机西兰花 1 颗', brand: '盒马鲜生', emoji: '🥦', price: 5.9 },
+  { sku: 'SKU-CHICKEN-500', name: '去皮鸡胸肉 500g', brand: '圣农', emoji: '🍗', price: 18.9 },
+  { sku: 'SKU-CHEESE-1', name: '马苏里拉奶酪 1 袋', brand: '安佳', emoji: '🧀', price: 22.9 },
+  { sku: 'SKU-BREAD-1', name: '全麦吐司面包 1 袋', brand: '桃李', emoji: '🍞', price: 8.9 },
+  { sku: 'SKU-BLUEBERRY-1', name: '云南蓝莓 1 盒', brand: '佳沃', emoji: '🫐', price: 16.9 },
+  { sku: 'SKU-APPLE-5', name: '红苹果 5 个装', brand: '洛川', emoji: '🍎', price: 12.9 },
+  { sku: 'SKU-WINGS-500', name: '鲜鸡翅 500g', brand: '圣农', emoji: '🍗', price: 26.9 },
+  { sku: 'SKU-GARLIC-1', name: '紫皮大蒜 1 袋', brand: '盒马鲜生', emoji: '🧄', price: 3.9 },
+  { sku: 'SKU-ONION-3', name: '黄皮洋葱 3 个', brand: '盒马鲜生', emoji: '🧅', price: 4.9 },
+  { sku: 'SKU-COLA-330', name: '可口可乐 330ml', brand: '可口可乐', emoji: '🥤', price: 9.9 }
 ];
 
 // 下单入库预置：SKU → 放入层 / 数量 / 单位 / 保质天数 / 新鲜度条
@@ -236,7 +238,8 @@ const PURCHASE_PRESETS = {
   'SKU-APPLE-5': { layer: '果蔬抽屉', qty: 5, unit: '个', shelfDays: 12, freshPct: 100, icon: '🍎' },
   'SKU-WINGS-500': { layer: '冷藏室下层', qty: 1, unit: '袋', shelfDays: 3, freshPct: 100, icon: '🍗' },
   'SKU-GARLIC-1': { layer: '果蔬抽屉', qty: 1, unit: '袋', shelfDays: 20, freshPct: 100, icon: '🧄' },
-  'SKU-ONION-3': { layer: '果蔬抽屉', qty: 3, unit: '个', shelfDays: 14, freshPct: 100, icon: '🧅' }
+  'SKU-ONION-3': { layer: '果蔬抽屉', qty: 3, unit: '个', shelfDays: 14, freshPct: 100, icon: '🧅' },
+  'SKU-COLA-330': { layer: '冷藏室下层', qty: 1, unit: '瓶', shelfDays: 90, freshPct: 100, icon: '🥤' }
 };
 
 // 根据下单 SKU 生成一条新入库食材

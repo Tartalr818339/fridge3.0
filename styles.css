@@ -750,3 +750,14 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .modal-card h3,.modal-card p,.setting-row .sr-sub,.photo-source label p{overflow-wrap:anywhere}
 .setting-row .grow{min-width:0}
 
+/* 冰箱分层导览 */
+.layer-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px;margin-bottom:2px}
+.layer-nav::-webkit-scrollbar{display:none}
+.layer-nav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.layer-nav button.active{background:var(--green-soft);border-color:#C9E3D3;color:var(--green-deep)}
+.fd-item{cursor:pointer}
+.fd-detail{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.fd-detail-row{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:9px 10px;border-radius:10px;background:var(--paper)}
+.fd-detail-row span{color:var(--muted)}
+.fd-detail-row b{text-align:right}
+

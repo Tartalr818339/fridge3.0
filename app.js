@@ -142,7 +142,8 @@
       if (!x.brand && demo.brand) x.brand = demo.brand;
       const saved = new Date(String(x.expiryDate || '').slice(0, 10) + 'T00:00:00');
       const fresh = new Date(demo.expiryDate + 'T00:00:00');
-      if (isNaN(saved.getTime()) || Math.abs(saved - fresh) > 120 * 86400000) {
+      const todayMs = new Date(TODAY + 'T00:00:00').getTime();
+      if (isNaN(saved.getTime()) || saved.getTime() < todayMs || Math.abs(saved - fresh) > 120 * 86400000) {
         x.purchaseDate = demo.purchaseDate;
         x.expiryDate = demo.expiryDate;
       }
@@ -665,19 +666,28 @@
       <div class="home-module">${renderModule()}</div>`;
   }
 
-  // 手机端冰箱食材库：下单同步后可直接查看新入库食材
+  let fridgeLayerFilter = 'all';
+  // 手机端冰箱食材库：顶部按层筛选，点食材看详情并加购
   function pageFridge() {
-    const urgent = ITEMS.filter(i => i.remainingDays <= 2).length;
-    const freshCount = ITEMS.filter(i => i.freshness === 'green').length;
-    const soonCount = ITEMS.filter(i => i.freshness === 'yellow').length;
-    const nowCount = ITEMS.filter(i => i.freshness === 'red').length;
-    const layers = currentLayers().map((layer) => {
+    const allLayers = currentLayers();
+    if (fridgeLayerFilter !== 'all' && !allLayers.includes(fridgeLayerFilter)) fridgeLayerFilter = 'all';
+    const visibleLayers = fridgeLayerFilter === 'all' ? allLayers : [fridgeLayerFilter];
+    const scopeItems = visibleLayers.flatMap(l => ITEMS.filter(i => i.layer === l));
+    const urgent = scopeItems.filter(i => i.remainingDays <= 2).length;
+    const freshCount = scopeItems.filter(i => i.freshness === 'green').length;
+    const soonCount = scopeItems.filter(i => i.freshness === 'yellow').length;
+    const nowCount = scopeItems.filter(i => i.freshness === 'red').length;
+    const nav = `<div class="layer-nav">
+        <button class="${fridgeLayerFilter === 'all' ? 'active' : ''}" data-action="layer-filter" data-layer="all">全部</button>
+        ${allLayers.map(l => `<button class="${fridgeLayerFilter === l ? 'active' : ''}" data-action="layer-filter" data-layer="${esc(l)}">${esc(l.replace('冷藏室', '冷藏').replace('冷冻室', '冷冻'))}</button>`).join('')}
+      </div>`;
+    const layerBlocks = visibleLayers.map((layer) => {
       const its = sortByPriority(ITEMS.filter(i => i.layer === layer));
       const meta = LAYER_META[layer];
       return `<div class="fd-layer" data-layer="${esc(layer)}">
         <div class="fd-layer-head"><h4>${layerIcon(layer)} ${esc(layer)}</h4><span class="fd-temp">${meta.temp} · ${its.length} 件</span></div>
         <div class="fd-list">
-          ${its.map(i => `<div class="fd-item ${i.freshness}">
+          ${its.map(i => `<div class="fd-item ${i.freshness}" data-action="food-detail" data-id="${esc(i.id)}">
             <span class="fd-emoji">${foodIcon(i.name, i.icon)}</span>
             <div class="fd-info">
               <div class="fd-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : FRESHNESS[i.freshness].label}</span>${priorityTag(i)}</div>
@@ -690,16 +700,16 @@
     }).join('');
     return `<div class="fridge-hero">
         <h2>我的冰箱</h2>
-        <p>${ITEMS.length} 件食材 · ${currentLayers().length} 个分区${urgent ? ` · ${urgent} 件优先吃掉` : ''}</p>
+        <p>${scopeItems.length} 件食材 · ${visibleLayers.length} 个分区${urgent ? ` · ${urgent} 件优先吃掉` : ''}</p>
       </div>
-      <button class="add-entry" data-action="add-open">＋ 添加食材</button>
+      ${nav}
       <div class="status-bar">
         <div class="status-chip"><b>${freshCount}</b><span>新鲜</span></div>
         <div class="status-chip soon"><b>${soonCount}</b><span>2 天内吃</span></div>
         <div class="status-chip now"><b>${nowCount}</b><span>优先吃掉</span></div>
       </div>
-      ${layers}
-      <div class="al-foot">快到期的食材会用黄色、红色标出来</div>`;
+      ${layerBlocks}
+      <div class="al-foot">点食材可查看详情并加购；快到期的会用黄色、红色标出来</div>`;
   }
 
   function pageRecipes() {
@@ -758,7 +768,7 @@
           <span class="r-check ${r.selected ? 'on' : ''}" data-action="cart-select" data-idx="${r.idx}">${r.selected ? '✓' : ''}</span>
           <span class="cart-thumb">${dishIcon(r.p.emoji || '🥬')}</span>
           <div class="cart-item-main">
-            <div class="cart-item-title">${esc(r.p.name || r.c.name)}</div>
+            <div class="cart-item-title">${esc((r.p && r.p.brand || brandFor(r.c.name)) ? (r.p && r.p.brand || brandFor(r.c.name)) + ' · ' : '')}${esc(r.p.name || r.c.name)}</div>
             ${r.dup && r.dup.hit ? `<div class="cart-inline">冰箱里还有 ${r.dup.item.quantity}${esc(r.dup.item.unit)}</div>` : ''}
             <div class="cart-item-bottom">
               <span class="cart-price">¥${(r.p.price || 9.9).toFixed(2)}</span>
@@ -815,7 +825,6 @@
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
       <div class="setting-row"><span class="sr-ico">🧭</span><div><div class="sr-title">新手教程</div><div class="sr-sub">重新查看核心功能引导</div></div><button class="mini-btn" data-action="tour-restart">查看</button></div>
-      <div class="setting-row"><span class="sr-ico">🤖</span><div><div class="sr-title">AI 识别密钥</div><div class="sr-sub">${sfKey() ? '已配置硅基流动 · ' + esc(sfModel()) : '未配置 · 点此填入硅基流动 API Key'}</div></div><button class="mini-btn" data-action="sf-config">${sfKey() ? '修改' : '配置'}</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
 
@@ -938,6 +947,32 @@
     </div>`;
   }
 
+  function showFoodDetail(id) {
+    const i = ITEMS.find(x => x.id === id);
+    if (!i) return;
+    const sku = skuByName(i.name);
+    const prod = sku ? PRODUCTS.find(p => p.sku === sku) : null;
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">${foodIcon(i.name, i.icon)}</div>
+          <div class="grow"><h3>${esc(i.brand ? i.brand + ' ' : '')}${esc(i.name)}</h3><p>${esc(i.layer)} · ${i.quantity}${esc(i.unit)}</p></div>
+          <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="fd-detail">
+          <div class="fd-detail-row"><span>保质期至</span><b>${esc(i.expiryDate)}</b></div>
+          <div class="fd-detail-row"><span>剩余天数</span><b>${i.remainingDays === 0 ? '已过期' : i.remainingDays + ' 天'}</b></div>
+          <div class="fd-detail-row"><span>存放位置</span><b>${esc(i.layer)}</b></div>
+          <div class="fd-detail-row"><span>来源</span><b>${esc(i.source || '手动录入')}</b></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost grow" data-action="close-modal">关闭</button>
+          <button class="btn btn-primary grow" data-action="food-add-to-cart" data-id="${esc(i.id)}">${prod ? `加购 · ¥${(prod.price || 9.9).toFixed(2)}` : '加购'}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function showFridgeModelModal() {
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card model-modal" data-stop="1">
@@ -1016,7 +1051,7 @@
           <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
         </div>
         <div class="al-list">
-          ${chosen.map(c => `<div class="al-row"><span class="ck-emoji">${foodIcon(c.name, '🥬')}</span><div class="grow"><div class="ck-name">${esc(c.name)}</div><div class="ck-meta">${Number(c.qty) || 1} 份 · ¥${((Number(c.price) || 0) * (Number(c.qty) || 1)).toFixed(2)}</div></div></div>`).join('')}
+          ${chosen.map(c => { const p = PRODUCTS.find(x => x.sku === c.sku); const b = (p && p.brand) || brandFor(c.name); return `<div class="al-row"><span class="ck-emoji">${foodIcon(c.name, (p && p.emoji) || '🥬')}</span><div class="grow"><div class="ck-name">${b ? esc(b) + ' · ' : ''}${esc(c.name)}</div><div class="ck-meta">${Number(c.qty) || 1} 份 · ¥${((Number(c.price) || 0) * (Number(c.qty) || 1)).toFixed(2)}</div></div></div>`; }).join('')}
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px;align-items:baseline;margin:12px 0 4px"><span style="color:var(--muted);font-size:15px">合计</span><b style="font-size:20px">¥${total.toFixed(2)}</b></div>
         <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-modal">取消</button><button class="btn btn-primary grow" data-action="checkout-confirm">确认下单</button></div>
@@ -1896,6 +1931,12 @@
   const SF_DEFAULT_MODEL = 'Qwen/Qwen3-VL-8B-Instruct';
   function sfKey() { return (safeStore.get(SF_KEY_STORAGE) || '').trim(); }
   function sfModel() { return (safeStore.get(SF_MODEL_STORAGE) || SF_DEFAULT_MODEL).trim(); }
+  function autoLoadSfKey() {
+    try {
+      const injected = window.FRESH_SF_KEY || (window.FRESH_CONFIG && window.FRESH_CONFIG.siliconFlowKey);
+      if (injected && !sfKey()) safeStore.set(SF_KEY_STORAGE, String(injected).trim());
+    } catch (e) {}
+  }
   function showSfConfig() {
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
@@ -2764,6 +2805,17 @@
       }
       if (a === 'app-open-layer') { showAppLayerModal(actionEl.dataset.layer); return; }
       if (a === 'layer-view-all') { closeModal(); STATE.appPage = 'fridge'; renderApp(); return; }
+      if (a === 'layer-filter') { fridgeLayerFilter = actionEl.dataset.layer || 'all'; renderApp(); return; }
+      if (a === 'food-detail') { showFoodDetail(actionEl.dataset.id); return; }
+      if (a === 'food-add-to-cart') {
+        const item = ITEMS.find(x => x.id === actionEl.dataset.id);
+        if (!item) return;
+        const sku = skuByName(item.name);
+        addToCart(sku || null, null, item.name);
+        closeModal();
+        toast(`已把${item.name}加入购物车`);
+        return;
+      }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
       if (a === 'sf-config') { showSfConfig(); return; }
       if (a === 'sf-test') { testSfConnection(); return; }
@@ -3031,6 +3083,8 @@
     if (route && PAGE_TITLES[route]) STATE.appPage = route;
     const module = qp.get('module');
     if (module) STATE.homeModule = module;
+    const layer = qp.get('layer');
+    if (layer) fridgeLayerFilter = layer;
     if (qp.get('tour') === '1') setTimeout(() => {
       startTour();
       const st = Number(qp.get('step'));
@@ -3040,9 +3094,9 @@
     if (modal) setTimeout(() => {
       if (modal === 'add-photo') showAddModal('photo');
       else if (modal === 'add-package') showAddModal('package');
-      else if (modal === 'sf') showSfConfig();
     }, 120);
   } catch (e) {}
+  autoLoadSfKey();
   refreshTodayAndItems();
   renderApp();
   setInterval(checkDailyDate, 60000);

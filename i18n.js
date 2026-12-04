@@ -640,6 +640,15 @@
     '盒马鲜生': 'Hema', '桃李': 'Tao Li', '祖名': 'Zuming', '圣农': 'Sunner',
     '安佳': 'Anchor', '洛川': 'Luochuan', '双汇': 'Shuanghui', '味全': 'Wei Chuan',
     '湾仔码头': 'Wanchai Ferry', '和路雪': "Wall's", '鲜知精选': 'FreshSense Select',
+    '陈克明': 'Chen Keming', '恒都': 'Hengdu', '可口可乐': 'Coca-Cola',
+    '全部': 'All', '冷藏': 'Fridge', '冷冻': 'Freezer',
+    '冷藏室上层': 'Upper fridge', '冷藏室中层': 'Middle fridge', '冷藏室下层': 'Lower fridge',
+    '果蔬抽屉': 'Crisper drawer', '冷冻室': 'Freezer', '冷冻室上层': 'Upper freezer',
+    '冷冻室中层': 'Middle freezer', '冷冻室下层': 'Lower freezer', '冷藏室': 'Fridge',
+    '加购': 'Add to cart', '保质期至': 'Expires', '剩余天数': 'Days left',
+    '存放位置': 'Location', '来源': 'Source', '这层还空着': 'This shelf is empty',
+    '点食材可查看详情并加购': 'Tap an item to view details and add to cart',
+    '快速找食材': 'Quick find', '新鲜柠檬': 'Fresh lemon', '鲜鸡翅': 'Chicken wings',
   });
 
   const entries = Object.keys(DICT).sort((a, b) => b.length - a.length);
