@@ -1804,7 +1804,7 @@
     box.innerHTML = `<div class="ai-sec" style="margin-top:12px"><h5>识别到 ${list.length} 样，确认后一起入库</h5>
       <div class="ck-list" style="max-height:30vh">
         ${list.map(p => `<div class="ck-row">
-          <span class="ck-emoji">${iconForFood(p.name)}</span>
+          <span class="ck-emoji">${foodVisual({ name: p.name }, p.name, iconForFood(p.name))}</span>
           <div class="grow"><div class="ck-name">${esc(p.name)}</div><div class="ck-meta">${esc(p.layer)} · 保质 ${p.days} 天</div></div>
           <span class="ck-days">${p.qty}${esc(p.unit)}</span>
         </div>`).join('')}
@@ -1851,7 +1851,7 @@
     box.innerHTML = `<div class="ai-sec" style="margin-top:12px"><h5>找到 ${parsed.length} 样食材，确认后入库</h5>
       <div class="ck-list" style="max-height:34vh">
         ${parsed.map((p) => `<div class="ck-row">
-          <span class="ck-emoji">${iconForFood(p.name)}</span>
+          <span class="ck-emoji">${foodVisual({ name: p.name }, p.name, iconForFood(p.name))}</span>
           <div class="grow"><div class="ck-name">${esc(p.name)}</div><div class="ck-meta">${esc(p.layer)} · 保质 ${p.days} 天</div></div>
           <span class="ck-days">${p.qty}${esc(p.unit)}</span>
         </div>`).join('')}

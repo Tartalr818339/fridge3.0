@@ -164,7 +164,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .al-row.green{border-left-color:var(--green)}
 .al-row.yellow{border-left-color:var(--yellow);background:var(--yellow-soft)}
 .al-row.red{border-left-color:var(--red);background:var(--red-soft)}
-.al-emoji{width:40px;height:40px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:24px;flex:none}
+.al-emoji{width:40px;height:40px;border-radius:11px;background:transparent;display:grid;place-items:center;font-size:24px;flex:none}
 .al-info{flex:1;min-width:0}
 .al-name{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .al-meta{font-size:16px;color:#6B7C72;margin:3px 0 6px}
@@ -227,7 +227,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .fd-item.green{border-left-color:var(--green)}
 .fd-item.yellow{border-left-color:var(--yellow);background:var(--yellow-soft)}
 .fd-item.red{border-left-color:var(--red);background:var(--red-soft)}
-.fd-emoji{width:40px;height:40px;border-radius:11px;background:var(--paper);display:grid;place-items:center;font-size:24px;flex:none}
+.fd-emoji{width:40px;height:40px;border-radius:11px;background:transparent;display:grid;place-items:center;font-size:24px;flex:none}
 .fd-info{flex:1;min-width:0}
 .fd-name{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .fd-meta{font-size:16px;color:#6B7C72;margin-top:3px}
@@ -317,7 +317,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .ck-head p{font-size:15px;color:var(--muted);margin-top:2px}
 .ck-list{display:flex;flex-direction:column;gap:var(--sp-2);max-height:55vh;overflow-y:auto;scrollbar-width:thin;margin-bottom:var(--gap-block)}
 .ck-row{display:flex;align-items:center;gap:var(--sp-3);background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-card);padding:var(--pad-card)}
-.ck-emoji{width:40px;height:40px;border-radius:11px;background:#fff;display:grid;place-items:center;font-size:24px;flex:none}
+.ck-emoji{width:40px;height:40px;border-radius:11px;background:transparent;display:grid;place-items:center;font-size:24px;flex:none}
 .ck-name{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
 .ck-meta{font-size:15px;color:var(--muted);margin-top:3px}
 .ck-days{font-size:15px;color:var(--green-deep);font-weight:800;white-space:nowrap}
@@ -485,7 +485,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .expiry-tab.active i{background:rgba(79,122,82,.12);color:#4F7A52}
 .expiry-list-mini{margin-top:var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-2)}
 .expiry-mini-row{display:flex;align-items:center;gap:var(--sp-3);background:rgba(255,255,255,.82);border-radius:var(--radius-card);padding:var(--pad-card);font-size:16px;color:#6B5B42}
-.expiry-mini-row .em-ico{width:40px;height:40px;border-radius:11px;background:#fff;display:grid;place-items:center;flex:none;font-size:22px}
+.expiry-mini-row .em-ico{width:40px;height:40px;border-radius:11px;background:transparent;display:grid;place-items:center;flex:none;font-size:22px}
 .expiry-mini-row .em-ico .food-ico{width:20px;height:20px}
 .expiry-mini-row .em-name{flex:1;font-weight:600}
 .expiry-mini-row .em-meta{font-size:15px;opacity:.78}
@@ -670,7 +670,7 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .ac-orb .food-ico{width:26px;height:26px}
 .mic-btn .food-ico{width:20px;height:20px;vertical-align:middle}
 .aq-btn .food-ico,.add-tab .food-ico,.model-photo .food-ico{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
-.food-img{width:20px;height:20px;display:inline-block;vertical-align:-.3em;object-fit:contain;flex:none}
+.food-img{width:20px;height:20px;display:inline-block;vertical-align:-.3em;object-fit:contain;flex:none;mix-blend-mode:multiply}
 .modal-icon .food-img{width:28px;height:28px;vertical-align:middle}
 .rc-icon .food-img{width:24px;height:24px;vertical-align:middle}
 .db-ico .food-img{width:18px;height:18px;vertical-align:middle}
