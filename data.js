@@ -72,11 +72,23 @@ const BRAND_BY_NAME = {
   '速冻水饺': '湾仔码头', '冷冻西兰花': '盒马鲜生', '冰淇淋': '和路雪'
 };
 const STYLE_ICONS = {
+  // 用户参考图（统一风格）
   '吐司面包': './assets/food-style/bread.jpg', '三文鱼': './assets/food-style/salmon.jpg',
   '奶酪': './assets/food-style/cheese.png', '原味酸奶': './assets/food-style/yogurt.png',
   '香肠': './assets/food-style/sausage.png', '冷冻西兰花': './assets/food-style/frozen-broccoli.jpg',
   '速冻水饺': './assets/food-style/dumplings.jpg', '西兰花': './assets/food-style/broccoli.jpg',
-  '胡萝卜': './assets/food-style/carrot.png', '可乐': './assets/food-style/bottle.png'
+  '胡萝卜': './assets/food-style/carrot.png', '调味酱': './assets/food-style/sauce.png',
+  '可乐': './assets/food-style/bottle.png',
+  // AI 智能生成图标（与参考图同风格）
+  '鲜鸡蛋': './assets/food-ai/eggs.png', '全脂牛奶': './assets/food-ai/milk.png',
+  '红苹果': './assets/food-ai/apple.png', '番茄': './assets/food-ai/tomato.png',
+  '豆腐': './assets/food-ai/tofu.png', '鸡胸肉': './assets/food-ai/chicken.png',
+  '蓝莓': './assets/food-ai/blueberries.png', '橙汁': './assets/food-ai/orange-juice.png',
+  '生菜': './assets/food-ai/lettuce.png', '冰淇淋': './assets/food-ai/ice-cream.png',
+  '面条': './assets/food-ai/noodles.png', '柠檬': './assets/food-ai/lemon.png',
+  '土豆': './assets/food-ai/potato.png', '牛肉': './assets/food-ai/beef.png',
+  '鸡翅': './assets/food-ai/chicken-wings.png', '大蒜': './assets/food-ai/garlic.png',
+  '洋葱': './assets/food-ai/onion.png'
 };
 ITEMS.forEach(x => {
   if (!x.brand) x.brand = BRAND_BY_NAME[x.name] || '鲜知精选';

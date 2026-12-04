@@ -556,7 +556,7 @@
       <div class="result-card">
         <div class="result-card-head"><div class="rc-icon">📋</div><div><h4>补货清单</h4><p>${pending.length} 项待补货</p></div></div>
         <div class="result-card-body">
-          ${pending.slice(0,3).map(r => `<div class="mini-line"><span>${r.source === '快到期提醒' ? '⏰' : '📝'}</span><span class="ml-name">${foodIcon(r.name)} ${esc(r.name)} ×${r.suggestQty}${esc(r.unit)}</span><span class="muted">${sourceLabel(r.source)}</span></div>`).join('')}
+          ${pending.slice(0,3).map(r => `<div class="mini-line"><span>${r.source === '快到期提醒' ? '⏰' : '📝'}</span><span class="ml-name">${foodVisual(null, r.name)} ${esc(r.name)} ×${r.suggestQty}${esc(r.unit)}</span><span class="muted">${sourceLabel(r.source)}</span></div>`).join('')}
           <button class="btn btn-primary btn-block" data-go="restock" style="margin-top:10px">查看完整清单</button>
         </div>
       </div>
@@ -869,7 +869,7 @@
 
   function emojiFor(name) {
     const prod = PRODUCTS.find(p => p.name === name);
-    return foodIcon(name, prod && prod.emoji);
+    return foodVisual(null, name, prod && prod.emoji);
   }
   function sourceLabel(s) {
     return ({ '临期自动': '快到期提醒', '手动录入': '手动添加', '手动': '手动添加',
