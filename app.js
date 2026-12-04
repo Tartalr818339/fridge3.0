@@ -133,19 +133,40 @@
   function brandFor(name) {
     return (window.FreshBrand && window.FreshBrand.get(name)) || '';
   }
+  function brandTag(brand) {
+    return `<span class="brand-badge">${esc(brand || '鲜知精选')}</span>`;
+  }
+  function foodVisual(item, name, fallback) {
+    const n = name || (item && item.name) || '';
+    const src = (item && item.iconImg) || (window.FreshStyleIcon && window.FreshStyleIcon.get(n));
+    return src ? `<img src="${esc(src)}" class="food-img" alt="" />` : foodIcon(n, fallback || (item && item.icon));
+  }
+  function shiftISO(value, days) {
+    const d = new Date(String(value || '').slice(0, 10) + 'T00:00:00');
+    if (isNaN(d.getTime())) return value;
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
   function migrateDemoDates(list) {
     const initials = new Map(ITEMS_INITIAL.map(x => [x.id, x]));
+    const todayMs = new Date(TODAY + 'T00:00:00').getTime();
     (list || []).forEach(x => {
       if (!x) return;
       const demo = initials.get(x.id) || ITEMS_INITIAL.find(y => y.name === x.name);
-      if (!demo || !demo.expiryDate) return;
-      if (!x.brand && demo.brand) x.brand = demo.brand;
-      const saved = new Date(String(x.expiryDate || '').slice(0, 10) + 'T00:00:00');
-      const fresh = new Date(demo.expiryDate + 'T00:00:00');
-      const todayMs = new Date(TODAY + 'T00:00:00').getTime();
-      if (isNaN(saved.getTime()) || saved.getTime() < todayMs || Math.abs(saved - fresh) > 120 * 86400000) {
-        x.purchaseDate = demo.purchaseDate;
-        x.expiryDate = demo.expiryDate;
+      if (demo && !x.brand && demo.brand) x.brand = demo.brand;
+      if (!x.expiryDate) return;
+      const saved = new Date(String(x.expiryDate).slice(0, 10) + 'T00:00:00');
+      if (isNaN(saved.getTime())) return;
+      if (saved.getTime() < todayMs - 7 * 86400000) {
+        const days = Math.ceil((todayMs + 86400000 - saved.getTime()) / 86400000);
+        x.purchaseDate = shiftISO(x.purchaseDate, days);
+        x.expiryDate = shiftISO(x.expiryDate, days);
+      } else if (demo && demo.expiryDate) {
+        const fresh = new Date(demo.expiryDate + 'T00:00:00');
+        if (saved.getTime() < todayMs || Math.abs(saved - fresh) > 120 * 86400000) {
+          x.purchaseDate = demo.purchaseDate;
+          x.expiryDate = demo.expiryDate;
+        }
       }
     });
   }
@@ -174,6 +195,7 @@
     refreshTodayAndItems();
     renderApp();
     schedulePersist();
+    checkExpiryNotifications();
     return true;
   }
   function dataSnapshot() {
@@ -217,46 +239,61 @@
   }
   let qrFullMode = false;
   function fastQrCode() {
-    const items = ITEMS.map(i => [i.name, i.quantity, i.unit, Math.max(0, Number(i.remainingDays) || 7)]);
-    const cart = STATE.cart.map(c => [c.sku || '', c.qty]);
+    const items = ITEMS.map(i => [i.name, i.quantity, i.unit, Math.max(0, Number(i.remainingDays) || 7), i.brand || brandFor(i.name) || '鲜知精选']);
+    const cart = STATE.cart.map(c => {
+      const p = c.sku ? PRODUCTS.find(x => x.sku === c.sku) : null;
+      return [c.sku || '', c.qty, c.brand || (p && p.brand) || brandFor(c.name) || '鲜知精选'];
+    });
     const dish = QRSync.encodeDish(STATE.aiDish);
     const recognized = QRSync.encodeRecognized(STATE.lastRecognized);
-    return QRSync.encodeFast([items, cart, [dish], [recognized]]);
+    const restock = STATE.restock.map(r => [r.id, r.status]);
+    return QRSync.encodeFast([items, cart, [dish], [recognized], restock]);
   }
-  function applyFastQrCode(raw) {
-    const parts = String(raw || '').split('|');
-    if (parts[0] !== 'FS1') return false;
+  function applyFastQrCode(payload) {
+    const isCompact = Array.isArray(payload);
+    const parts = isCompact ? payload : String(payload || '').split('|');
+    if (!isCompact && parts[0] !== 'FS1') return false;
+    const legacyRows = value => String(value || '').split(';').filter(Boolean).map(row => row.split('*'));
+    const itemRows = isCompact ? (parts[0] || []) : legacyRows(parts[1]);
+    const cartRows = isCompact ? (parts[1] || []) : legacyRows(parts[2]);
+    const dishText = isCompact ? ((parts[2] || [])[0] || '') : (parts[3] || '');
+    const recognizedText = isCompact ? ((parts[3] || [])[0] || '') : (parts[4] || '');
+    const restockRows = isCompact ? (parts[4] || []) : null;
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     ITEMS.length = 0;
-    (parts[1] || '').split(';').filter(Boolean).forEach(row => {
-      const a = row.split('*');
+    itemRows.forEach(row => {
+      const a = Array.isArray(row) ? row : String(row).split('*');
       const name = a[0];
       if (!name) return;
       const days = Math.max(0, Number(a[3]) || 7);
       const d = new Date(TODAY); d.setDate(d.getDate() + days);
-      ITEMS.push({ id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, brand: brandFor(name),
+      ITEMS.push({ id: 'it-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name, brand: a[4] || brandFor(name) || '鲜知精选',
         icon: iconForFood(name), layer: defaultLayerForFood(name), purchaseDate: TODAY, expiryDate: iso(d),
         remainingDays: days, freshness: days <= 1 ? 'red' : days === 2 ? 'yellow' : 'green',
         freshPct: days <= 1 ? 15 : days === 2 ? 40 : 90,
         quantity: Number(a[1]) || 1, unit: a[2] || '份', source: '二维码同步' });
     });
-    STATE.cart = (parts[2] || '').split(';').filter(Boolean).map(row => {
-      const a = row.split('*');
+    STATE.cart = cartRows.map(row => {
+      const a = Array.isArray(row) ? row : String(row).split('*');
       const sku = a[0];
       const prod = sku ? PRODUCTS.find(x => x.sku === sku) : null;
       if (!prod) return null;
-      return { sku, name: prod.name, price: prod.price, qty: Math.max(1, Number(a[1]) || 1), selected: true, fromRestockId: '' };
+      return { sku, name: prod.name, brand: a[2] || (prod && prod.brand) || brandFor(prod.name) || '鲜知精选', price: prod.price, qty: Math.max(1, Number(a[1]) || 1), selected: true, fromRestockId: '' };
     }).filter(Boolean);
-    STATE.aiDish = QRSync.decodeDish(parts[3] || '');
-    STATE.lastRecognized = QRSync.decodeRecognized(parts[4] || '');
+    if (Array.isArray(restockRows)) {
+      const statuses = new Map(restockRows.map(r => [r[0], r[1]]));
+      STATE.restock.forEach(r => { if (statuses.has(r.id)) r.status = statuses.get(r.id); });
+    }
+    STATE.aiDish = QRSync.decodeDish(dishText);
+    STATE.lastRecognized = QRSync.decodeRecognized(recognizedText);
     return true;
   }
   function qrSnapshot() {
     return {
       v: 1,
-      items: ITEMS.map(i => [i.id, i.name, i.layer, i.quantity, i.unit, i.expiryDate, i.remainingDays, i.freshness, i.freshPct, i.source, i.icon || '', i.purchaseDate || '', i.photo || '']),
+      items: ITEMS.map(i => [i.id, i.name, i.layer, i.quantity, i.unit, i.expiryDate, i.remainingDays, i.freshness, i.freshPct, i.source, i.icon || '', i.purchaseDate || '', i.photo || '', i.brand || '']),
       restock: STATE.restock.map(r => [r.id, r.name, r.suggestQty, r.unit, r.source, r.status]),
-      cart: STATE.cart.map(c => [c.sku, c.name, c.qty, c.price, c.selected, c.fromRestockId || '']),
+      cart: STATE.cart.map(c => [c.sku, c.name, c.qty, c.price, c.selected, c.fromRestockId || '', c.brand || '']),
       checked: Array.from(STATE.checked),
       device: { ...STATE.device },
       expiryDay: STATE.expiryDay,
@@ -274,12 +311,12 @@
         ITEMS.length = 0;
         s.items.forEach(a => ITEMS.push({ id: a[0], name: a[1], layer: a[2], quantity: a[3], unit: a[4],
           expiryDate: a[5], remainingDays: a[6], freshness: a[7], freshPct: a[8], source: a[9],
-          icon: a[10] || '', purchaseDate: a[11] || '', photo: a[12] || '' }));
+          icon: a[10] || '', purchaseDate: a[11] || '', photo: a[12] || '', brand: a[13] || brandFor(a[1]) || '' }));
         migrateDemoDates(ITEMS);
         refreshItemDates(ITEMS);
       }
       if (Array.isArray(s.restock)) STATE.restock = s.restock.map(a => ({ id: a[0], name: a[1], suggestQty: a[2], unit: a[3], source: a[4], status: a[5] }));
-      if (Array.isArray(s.cart)) STATE.cart = s.cart.map(a => ({ sku: a[0], name: a[1], qty: a[2], price: a[3], selected: a[4] !== false, fromRestockId: a[5] || '' }));
+      if (Array.isArray(s.cart)) STATE.cart = s.cart.map(a => ({ sku: a[0], name: a[1], qty: a[2], price: a[3], selected: a[4] !== false, fromRestockId: a[5] || '', brand: a[6] || brandFor(a[1]) || '' }));
       if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
       if (s.device) STATE.device = { ...STATE.device, ...s.device };
       if (typeof s.expiryDay === 'number') STATE.expiryDay = s.expiryDay;
@@ -605,10 +642,10 @@
         </div>
         <div class="al-list">
           ${items.map(i => `<div class="al-row ${i.freshness}">
-            <span class="al-emoji">${foodIcon(i.name, i.icon)}</span>
+            <span class="al-emoji">${foodVisual(i, i.name, i.icon)}</span>
             <div class="al-info">
-              <div class="al-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
-              <div class="al-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="al-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
+              <div class="al-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
             </div>
           </div>`).join('')}
         </div>
@@ -629,7 +666,7 @@
           </div>
           <div class="expiry-list-mini">
             ${shown.length ? shown.map(i => `<div class="expiry-mini-row">
-              <span class="em-ico">${foodIcon(i.name, i.icon)}</span><span class="em-name">${i.brand ? `<span style="color:var(--muted);font-size:13px;font-weight:500">${esc(i.brand)} · </span>` : ''}${esc(i.name)}</span>
+              <span class="em-ico">${foodVisual(i, i.name, i.icon)}</span><span class="em-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)}</span>
               <span class="em-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${i.quantity}${esc(i.unit)}</span>${priorityTag(i)}
             </div>`).join('') : '<div class="expiry-none">这个范围内没有快到期的食材</div>'}
             ${dayItems.length > 4 ? `<button class="expiry-more" data-action="expiry-all">查看全部 ${dayItems.length} 件 ›</button>` : ''}
@@ -688,10 +725,10 @@
         <div class="fd-layer-head"><h4>${layerIcon(layer)} ${esc(layer)}</h4><span class="fd-temp">${meta.temp} · ${its.length} 件</span></div>
         <div class="fd-list">
           ${its.map(i => `<div class="fd-item ${i.freshness}" data-action="food-detail" data-id="${esc(i.id)}">
-            <span class="fd-emoji">${foodIcon(i.name, i.icon)}</span>
+            <span class="fd-emoji">${foodVisual(i, i.name, i.icon)}</span>
             <div class="fd-info">
-              <div class="fd-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : FRESHNESS[i.freshness].label}</span>${priorityTag(i)}</div>
-              <div class="fd-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="fd-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : FRESHNESS[i.freshness].label}</span>${priorityTag(i)}</div>
+              <div class="fd-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
             </div>
             <div class="fd-days ${i.freshness}"><b>${i.remainingDays === 0 ? '!' : i.remainingDays}</b><small>${i.remainingDays === 0 ? '过期' : '天'}</small></div>
           </div>`).join('') || '<div class="muted" style="padding:8px">这层还空着</div>'}
@@ -761,14 +798,14 @@
     const dupCount = rows.filter(r => r.dup && r.dup.hit).length;
     const recommendations = STATE.restock.filter(r => r.status === '待补');
     return `<div class="cart-page">
-      <div class="cart-page-title"><h2>购物车 <span>(${rows.length})</span></h2><button class="mini-btn" data-action="cart-manage">${cartManageMode ? '完成' : '管理'}</button></div>
+      <div class="cart-page-title"><h2>购物车 <span>(${rows.length})</span></h2><div style="display:flex;gap:6px"><button class="mini-btn" data-action="shop-sync">网购同步</button><button class="mini-btn" data-action="cart-manage">${cartManageMode ? '完成' : '管理'}</button></div></div>
       ${dupCount ? `<div class="cart-top-alert">🥬 有 <b>${dupCount}</b> 样冰箱里还有，记得先核对</div>` : ''}
       ${rows.length ? `
         ${rows.map(r => `<div class="cart-item restock-item">
           <span class="r-check ${r.selected ? 'on' : ''}" data-action="cart-select" data-idx="${r.idx}">${r.selected ? '✓' : ''}</span>
-          <span class="cart-thumb">${dishIcon(r.p.emoji || '🥬')}</span>
+          <span class="cart-thumb">${foodVisual(r.p, r.p.name, r.p.emoji || '🥬')}</span>
           <div class="cart-item-main">
-            <div class="cart-item-title">${esc((r.p && r.p.brand || brandFor(r.c.name)) ? (r.p && r.p.brand || brandFor(r.c.name)) + ' · ' : '')}${esc(r.p.name || r.c.name)}</div>
+            <div class="cart-item-title">${brandTag((r.p && r.p.brand) || r.c.brand || brandFor(r.c.name))}${esc(r.p.name || r.c.name)}</div>
             ${r.dup && r.dup.hit ? `<div class="cart-inline">冰箱里还有 ${r.dup.item.quantity}${esc(r.dup.item.unit)}</div>` : ''}
             <div class="cart-item-bottom">
               <span class="cart-price">¥${(r.p.price || 9.9).toFixed(2)}</span>
@@ -898,7 +935,7 @@
   function importQrCode(code) {
     try {
       const s = QRSync.decode(code);
-      const ok = s.fast ? applyFastQrCode(s.raw) : applyQrState(s);
+      const ok = s.fast ? applyFastQrCode(s.groups || s.raw) : applyQrState(s);
       if (!ok) throw new Error('数据无法应用');
       closeModal();
       if (ACCT && ACCT.current()) persistData();
@@ -930,10 +967,10 @@
         </div>
         <div class="al-list">
           ${items.map(i => `<div class="al-row ${i.freshness}">
-            <span class="al-emoji">${foodIcon(i.name, i.icon)}</span>
+            <span class="al-emoji">${foodVisual(i, i.name, i.icon)}</span>
             <div class="al-info">
-              <div class="al-name">${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
-              <div class="al-meta">${esc(i.brand ? i.brand + ' · ' : '')}保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
+              <div class="al-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)} <span class="pill-tag ${i.freshness}">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'}</span>${priorityTag(i)}</div>
+              <div class="al-meta">保质至 ${esc(i.expiryDate)} · ${i.quantity}${esc(i.unit)}</div>
               <div class="al-bar"><span style="width:${i.freshPct}%;background:${FRESHNESS[i.freshness].color}"></span></div>
             </div>
             <div class="al-days ${i.freshness}"><b>${i.remainingDays === 0 ? '!' : i.remainingDays}</b><small>${i.remainingDays === 0 ? '过期' : '天'}</small></div>
@@ -955,8 +992,8 @@
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
         <div class="modal-head">
-          <div class="modal-icon">${foodIcon(i.name, i.icon)}</div>
-          <div class="grow"><h3>${esc(i.brand ? i.brand + ' ' : '')}${esc(i.name)}</h3><p>${esc(i.layer)} · ${i.quantity}${esc(i.unit)}</p></div>
+          <div class="modal-icon">${foodVisual(i, i.name, i.icon)}</div>
+          <div class="grow"><h3>${brandTag(i.brand || brandFor(i.name))}${esc(i.name)}</h3><p>${esc(i.layer)} · ${i.quantity}${esc(i.unit)}</p></div>
           <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
         </div>
         <div class="fd-detail">
@@ -971,6 +1008,71 @@
         </div>
       </div>
     </div>`;
+  }
+
+  function showShopSyncModal() {
+    const platforms = [
+      { name: '淘宝闪购', url: 'https://h5.m.taobao.com/' },
+      { name: '朴朴超市', url: 'https://www.pupumall.com/' },
+      { name: '美团买菜', url: 'https://i.meituan.com/' },
+      { name: '京东到家', url: 'https://daojia.jd.com/' }
+    ];
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">🛒</div>
+          <div class="grow"><h3>网购同步</h3><p>下单后把商品清单粘进来，自动入库到冰箱</p></div>
+          <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="shop-platforms">
+          ${platforms.map(p => `<button class="mini-btn" data-action="shop-open" data-url="${esc(p.url)}">${esc(p.name)} ↗</button>`).join('')}
+        </div>
+        <p class="sf-tip">目前没有平台官方订单接口授权，无法直接读取第三方订单。请在平台下单后复制商品清单（每行一样），粘贴到下面即可自动入库。</p>
+        <textarea id="shop-order-text" class="shop-textarea" placeholder="鲜鸡蛋 6枚&#10;全脂牛奶 2盒&#10;可乐 1瓶"></textarea>
+        <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-modal">取消</button><button class="btn btn-primary grow" data-action="shop-import">导入并入库</button></div>
+      </div>
+    </div>`;
+  }
+  function importShopOrder() {
+    const text = (($('#shop-order-text') && $('#shop-order-text').value) || '').trim();
+    if (!text) { toast('请先粘贴订单商品清单'); return; }
+    const list = text.split(/\n+/).map(x => x.trim()).filter(Boolean).map(parseBatchLine).filter(Boolean);
+    if (!list.length) { toast('没识别到商品，请按“鸡蛋 6枚”的格式写'); return; }
+    const added = list.map(p => addNewItem(p.name, p.qty || 1, p.unit || '份', p.layer || defaultLayerForFood(p.name), p.days || 7, true, '网购同步'));
+    closeModal(); renderApp(); announceAdded(added);
+  }
+
+  const EXPIRY_NOTICE_KEY = 'freshSense3.expiryNotice';
+  function showExpiryNoticeModal(items, body) {
+    modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
+      <div class="modal-card" data-stop="1">
+        <div class="modal-head">
+          <div class="modal-icon">⏰</div>
+          <div class="grow"><h3>临期提醒</h3><p>有 ${items.length} 样食材需要尽快处理</p></div>
+          <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
+        </div>
+        <div class="al-list">
+          ${items.map(i => `<div class="al-row ${i.freshness}"><span class="al-emoji">${foodVisual(i, i.name, i.icon)}</span><div class="grow"><div class="al-name">${esc(i.brand ? i.brand + ' ' : '')}${esc(i.name)}</div><div class="al-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${esc(i.layer)}</div></div></div>`).join('')}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost grow" data-action="expiry-notice-sms" data-body="${esc('鲜知提醒：以下食材快到期：' + body)}">短信提醒</button>
+          <button class="btn btn-ghost grow" data-action="expiry-notice-permission">开启通知</button>
+          <button class="btn btn-primary grow" data-action="close-modal">知道了</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  function checkExpiryNotifications() {
+    if (tourActive) return;
+    if (safeStore.get(EXPIRY_NOTICE_KEY) === TODAY) return;
+    const soon = ITEMS.filter(i => i.remainingDays <= 2 && i.remainingDays >= 0);
+    if (!soon.length) return;
+    safeStore.set(EXPIRY_NOTICE_KEY, TODAY);
+    const body = soon.map(i => `${i.name}${i.remainingDays === 0 ? '已过期' : '剩' + i.remainingDays + '天'}`).join('、');
+    if (window.Notification && Notification.permission === 'granted') {
+      try { new Notification('鲜知临期提醒', { body: body.slice(0, 120) }); } catch (e) {}
+    }
+    setTimeout(() => showExpiryNoticeModal(soon, body), 600);
   }
 
   function showFridgeModelModal() {
@@ -1051,7 +1153,7 @@
           <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
         </div>
         <div class="al-list">
-          ${chosen.map(c => { const p = PRODUCTS.find(x => x.sku === c.sku); const b = (p && p.brand) || brandFor(c.name); return `<div class="al-row"><span class="ck-emoji">${foodIcon(c.name, (p && p.emoji) || '🥬')}</span><div class="grow"><div class="ck-name">${b ? esc(b) + ' · ' : ''}${esc(c.name)}</div><div class="ck-meta">${Number(c.qty) || 1} 份 · ¥${((Number(c.price) || 0) * (Number(c.qty) || 1)).toFixed(2)}</div></div></div>`; }).join('')}
+          ${chosen.map(c => { const p = PRODUCTS.find(x => x.sku === c.sku); const b = (p && p.brand) || brandFor(c.name); return `<div class="al-row"><span class="ck-emoji">${foodVisual(p, c.name, (p && p.emoji) || '🥬')}</span><div class="grow"><div class="ck-name">${brandTag(b || c.brand)}${esc(c.name)}</div><div class="ck-meta">${Number(c.qty) || 1} 份 · ¥${((Number(c.price) || 0) * (Number(c.qty) || 1)).toFixed(2)}</div></div></div>`; }).join('')}
         </div>
         <div style="display:flex;justify-content:flex-end;gap:6px;align-items:baseline;margin:12px 0 4px"><span style="color:var(--muted);font-size:15px">合计</span><b style="font-size:20px">¥${total.toFixed(2)}</b></div>
         <div class="modal-actions"><button class="btn btn-ghost grow" data-action="close-modal">取消</button><button class="btn btn-primary grow" data-action="checkout-confirm">确认下单</button></div>
@@ -1114,8 +1216,8 @@
         </div>
         <div class="ck-list">
           ${synced.map(i => `<div class="ck-row">
-            <span class="ck-emoji">${foodIcon(i.name, i.icon)}</span>
-            <div class="grow"><div class="ck-name">${esc(i.brand ? i.brand + ' ' : '')}${esc(i.name)} <span class="pill-tag green">已入库</span></div>
+            <span class="ck-emoji">${foodVisual(i, i.name, i.icon)}</span>
+            <div class="grow"><div class="ck-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)} <span class="pill-tag green">已入库</span></div>
               <div class="ck-meta">${esc(i.layer)} · ${i.quantity}${esc(i.unit)} · 保质至 ${esc(i.expiryDate)}</div>
             </div>
             <span class="ck-days">${i.remainingDays}天</span>
@@ -1410,7 +1512,7 @@
     STATE.aiDish = recipe;
     const { have, need, expiringInRecipe } = aiAnalyzeRecipe(recipe);
     const chipHtml = have.length
-      ? have.map(i => `<span class="ai-have-chip ${i.freshness}">${foodIcon(i.name, i.icon)} ${esc(i.name)} · 剩${i.remainingDays}天</span>`).join('')
+      ? have.map(i => `<span class="ai-have-chip ${i.freshness}">${foodVisual(i, i.name, i.icon)} ${esc(i.name)} · 剩${i.remainingDays}天</span>`).join('')
       : '<span class="ai-none">冰箱里没找到这道菜的明确用料</span>';
     const needHtml = need.length
       ? need.map(n => `<button class="ai-need-chip" data-action="ai-need-add" data-name="${esc(n)}">＋ ${esc(n)}</button>`).join('')
@@ -2420,8 +2522,8 @@
     const name = p ? p.name : (fallbackName || sku);
     if (!name) return;
     const exist = STATE.cart.find(c => c.sku === sku && sku) || STATE.cart.find(c => !c.sku && c.name === name);
-    if (exist) exist.qty += 1;
-    else STATE.cart.push({ sku: sku || '', name, qty: 1, fromRestockId: rid || null });
+    if (exist) { exist.qty += 1; exist.brand = exist.brand || ((p && p.brand) || brandFor(name) || '鲜知精选'); }
+    else STATE.cart.push({ sku: sku || '', name, brand: (p && p.brand) || brandFor(name) || '鲜知精选', price: (p && p.price) || 0, qty: 1, selected: true, fromRestockId: rid || null });
     if (rid) {
       const r = STATE.restock.find(x => x.id === rid);
       if (r) r.status = '已加购';
@@ -2729,7 +2831,7 @@
           ${items.map(i => {
             const urgent = i.remainingDays <= 1;
             return `<div class="daily-expiry-row ${urgent ? 'urgent' : ''}">
-              <span class="de-emoji">${foodIcon(i.name, i.icon)}</span>
+              <span class="de-emoji">${foodVisual(i, i.name, i.icon)}</span>
               <div class="de-info">
                 <div class="de-name">${esc(i.name)}</div>
                 <div class="de-meta">${esc(i.quantity)}${esc(i.unit)} · ${remainingText(i)} ${priorityTag(i)}</div>
@@ -2814,6 +2916,15 @@
         addToCart(sku || null, null, item.name);
         closeModal();
         toast(`已把${item.name}加入购物车`);
+        return;
+      }
+      if (a === 'shop-sync') { showShopSyncModal(); return; }
+      if (a === 'shop-import') { importShopOrder(); return; }
+      if (a === 'shop-open') { window.open(actionEl.dataset.url, '_blank', 'noopener'); return; }
+      if (a === 'expiry-notice-sms') { window.location.href = 'sms:?body=' + encodeURIComponent(actionEl.dataset.body || ''); return; }
+      if (a === 'expiry-notice-permission') {
+        if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+        toast('已请求系统通知权限');
         return;
       }
       if (a === 'fridge-model') { showFridgeModelModal(); return; }
@@ -3099,6 +3210,7 @@
   autoLoadSfKey();
   refreshTodayAndItems();
   renderApp();
+  setTimeout(checkExpiryNotifications, 1200);
   setInterval(checkDailyDate, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDailyDate(); });
   // 先判断登录态：已登录→恢复数据并进入；未登录→显示登录界面

@@ -71,8 +71,19 @@ const BRAND_BY_NAME = {
   '生菜': '盒马鲜生', '香肠': '双汇', '蓝莓': '佳沃', '橙汁': '味全',
   '速冻水饺': '湾仔码头', '冷冻西兰花': '盒马鲜生', '冰淇淋': '和路雪'
 };
-ITEMS.forEach(x => { if (!x.brand) x.brand = BRAND_BY_NAME[x.name] || '鲜知精选'; });
+const STYLE_ICONS = {
+  '吐司面包': './assets/food-style/bread.jpg', '三文鱼': './assets/food-style/salmon.jpg',
+  '奶酪': './assets/food-style/cheese.png', '原味酸奶': './assets/food-style/yogurt.png',
+  '香肠': './assets/food-style/sausage.png', '冷冻西兰花': './assets/food-style/frozen-broccoli.jpg',
+  '速冻水饺': './assets/food-style/dumplings.jpg', '西兰花': './assets/food-style/broccoli.jpg',
+  '胡萝卜': './assets/food-style/carrot.png', '可乐': './assets/food-style/bottle.png'
+};
+ITEMS.forEach(x => {
+  if (!x.brand) x.brand = BRAND_BY_NAME[x.name] || '鲜知精选';
+  if (!x.iconImg && STYLE_ICONS[x.name]) x.iconImg = STYLE_ICONS[x.name];
+});
 window.FreshBrand = { get: name => BRAND_BY_NAME[name] || '' };
+window.FreshStyleIcon = { get: name => STYLE_ICONS[name] || '' };
 
 const ITEMS_INITIAL = ITEMS.map(x => ({ ...x }));
 
@@ -216,6 +227,7 @@ const PRODUCTS = [
   { sku: 'SKU-ONION-3', name: '黄皮洋葱 3 个', brand: '盒马鲜生', emoji: '🧅', price: 4.9 },
   { sku: 'SKU-COLA-330', name: '可口可乐 330ml', brand: '可口可乐', emoji: '🥤', price: 9.9 }
 ];
+PRODUCTS.forEach(p => { if (!p.iconImg) p.iconImg = STYLE_ICONS[p.name] || STYLE_ICONS[PRODUCT_MAPPING[p.sku]] || ''; });
 
 // 下单入库预置：SKU → 放入层 / 数量 / 单位 / 保质天数 / 新鲜度条
 // 下单入库预置：App 下单时读取对应食材的存放位置与保质天数

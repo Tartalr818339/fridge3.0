@@ -649,6 +649,12 @@
     '存放位置': 'Location', '来源': 'Source', '这层还空着': 'This shelf is empty',
     '点食材可查看详情并加购': 'Tap an item to view details and add to cart',
     '快速找食材': 'Quick find', '新鲜柠檬': 'Fresh lemon', '鲜鸡翅': 'Chicken wings',
+    '网购同步': 'Order sync', '淘宝闪购': 'Taobao', '朴朴超市': 'Pupu', '美团买菜': 'Meituan', '京东到家': 'JD Daojia',
+    '下单后把商品清单粘进来，自动入库到冰箱': 'Paste your order list after checkout to add items to the fridge',
+    '目前没有平台官方订单接口授权，无法直接读取第三方订单。请在平台下单后复制商品清单（每行一样），粘贴到下面即可自动入库。': 'No official order API access yet. Copy your order list (one item per line) and paste it below to add items.',
+    '导入并入库': 'Import & add', '临期提醒': 'Expiry reminder', '短信提醒': 'SMS remind',
+    '开启通知': 'Enable alerts', '知道了': 'Got it', '需要尽快处理': 'need attention',
+    '已请求系统通知权限': 'Notification permission requested',
   });
 
   const entries = Object.keys(DICT).sort((a, b) => b.length - a.length);
