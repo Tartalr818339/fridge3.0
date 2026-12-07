@@ -138,10 +138,13 @@
   }
   function foodVisual(item, name, fallback) {
     const n = name || (item && item.name) || '';
-    // 商品全名优先用 SKU 映射还原成通用食材名，再查图标
+    // 明确关键词优先，避免商品全名/别名匹配串到别的食材图标
+    const keyIcon = /可乐/.test(n) ? (window.FreshStyleIcon && window.FreshStyleIcon.get('可乐'))
+      : /鸡蛋|蛋$/.test(n) ? (window.FreshStyleIcon && window.FreshStyleIcon.get('鲜鸡蛋'))
+      : /牛奶/.test(n) ? (window.FreshStyleIcon && window.FreshStyleIcon.get('全脂牛奶')) : '';
     const prod = PRODUCTS.find(p => p.name === n || p.name.includes(n) || n.includes(p.name));
     const mapped = prod && PRODUCT_MAPPING[prod.sku];
-    const src = (item && item.iconImg) || (window.FreshStyleIcon && window.FreshStyleIcon.get(n))
+    const src = keyIcon || (item && item.iconImg) || (window.FreshStyleIcon && window.FreshStyleIcon.get(n))
       || (mapped && window.FreshStyleIcon && window.FreshStyleIcon.get(mapped));
     return src ? `<img src="${esc(src)}" class="food-img" alt="" />` : foodIcon(n, fallback || (item && item.icon));
   }
