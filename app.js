@@ -718,10 +718,9 @@
   function homeRecipeModule() {
     const list = liveRecipes();
     return `<div class="sec-title">今日食谱 <button class="more" data-go="recipes">全部食谱 ›</button></div>
-      <div class="recipe-live-tip">🔄 根据冰箱临期食材实时更新${list[0] && list[0].expiringDetail.length ? ` · 先做「${esc(list[0].name)}」用掉快到期的${esc(list[0].expiringDetail.map(d => d.name).join('、'))}` : ''}</div>
       <div class="home-recipe-list">${list.slice(0, 3).map(r => `<button class="home-recipe" data-recipe="${r.id}">
         <span class="hr-emoji"><img src="${r.image}" alt="" loading="lazy" /></span>
-        <span class="grow"><b>${esc(r.name)}</b><small>⏱ ${r.minutes} 分钟 · ${r.haveCount}/${r.ingredients.length} 食材已有</small>${r.expiringDetail.length ? `<small class="hr-expiring">⏰ 临期：${esc(r.expiringDetail.map(d => d.name + '（剩' + d.days + '天）').join('、'))}</small>` : ''}</span>
+        <span class="grow"><b>${esc(r.name)}</b><small>⏱ ${r.minutes} 分钟 · 用掉临期 ${r.expiringDetail.length ? esc(r.expiringDetail.map(d => d.name).join('、')) : '—'}</small></span>
         <span class="hr-go">›</span>
       </button>`).join('')}</div>`;
   }
@@ -795,7 +794,6 @@
         <div class="ai-entry-top"><span class="ai-orb">🍳</span><div><h4>今天吃什么</h4></div><span class="ai-arrow">›</span></div>
         <div class="ai-entry-chips">${all.slice(0, 3).map(r => `<button type="button" data-action="ai-quick" data-q="${esc(r.name)}">${esc(r.name)}</button>`).join('')}</div>
       </div>
-      <div class="recipe-live-tip">🔄 实时联动冰箱：临期食材越多、越紧急的菜排得越靠前</div>
       <div class="sec-title">推荐食谱 <span class="more">共 ${all.length} 道</span></div>
       ${shown.map(r => `<button class="result-card" data-recipe="${r.id}" style="width:100%;text-align:left">
         <div style="display:flex;gap:12px;padding:14px;align-items:center">
@@ -906,7 +904,6 @@
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
-      <div class="setting-row"><span class="sr-ico">⏰</span><div><div class="sr-title">临期提醒</div><div class="sr-sub">查看需要尽快吃的食材</div></div><button class="mini-btn" data-action="expiry-notice-open">查看</button></div>
       <div class="setting-row"><span class="sr-ico">🧭</span><div><div class="sr-title">新手教程</div><div class="sr-sub">重新查看核心功能引导</div></div><button class="mini-btn" data-action="tour-restart">查看</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }

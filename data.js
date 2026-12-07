@@ -94,8 +94,21 @@ ITEMS.forEach(x => {
   if (!x.brand) x.brand = BRAND_BY_NAME[x.name] || '鲜知精选';
   if (!x.iconImg && STYLE_ICONS[x.name]) x.iconImg = STYLE_ICONS[x.name];
 });
+const ICON_ALIASES = {
+  '可口可乐': '可乐', '百事可乐': '可乐', '可乐鸡翅': '鸡翅',
+  '全脂鲜牛奶': '全脂牛奶', '牛奶': '全脂牛奶', '谷饲鲜鸡蛋': '鲜鸡蛋', '鸡蛋': '鲜鸡蛋',
+  '手擀面条': '面条', '新鲜柠檬': '柠檬', '沙瓤番茄': '番茄', '黄心土豆': '土豆',
+  '新鲜牛腩': '牛肉', '嫩豆腐': '豆腐', '有机西兰花': '西兰花', '去皮鸡胸肉': '鸡胸肉',
+  '马苏里拉奶酪': '奶酪', '全麦吐司面包': '吐司面包', '云南蓝莓': '蓝莓', '红苹果': '红苹果',
+  '鲜鸡翅': '鸡翅', '紫皮大蒜': '大蒜', '黄皮洋葱': '洋葱'
+};
 window.FreshBrand = { get: name => BRAND_BY_NAME[name] || '' };
-window.FreshStyleIcon = { get: name => STYLE_ICONS[name] || '' };
+window.FreshStyleIcon = { get: name => {
+  if (!name) return '';
+  if (STYLE_ICONS[name]) return STYLE_ICONS[name];
+  const alias = ICON_ALIASES[name] || Object.keys(ICON_ALIASES).find(k => name.includes(k));
+  return (alias && STYLE_ICONS[alias]) || '';
+} };
 
 const ITEMS_INITIAL = ITEMS.map(x => ({ ...x }));
 
