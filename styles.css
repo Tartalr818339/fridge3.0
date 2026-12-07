@@ -11,9 +11,9 @@
   /* 统一间距刻度：所有板块共用，保证上下对齐、节奏一致 */
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
   --pad-card:14px; --gap-block:12px; --radius-card:14px;
-  /* iOS 安全区：状态栏 59pt / Home Indicator 34pt / 左右 20pt，真机取 env 与规范较大值 */
-  --safe-top:max(env(safe-area-inset-top, 0px), 59px);
-  --safe-bottom:max(env(safe-area-inset-bottom, 0px), 34px);
+  /* iOS 安全区：真机由 env 提供状态栏/Home Indicator 尺寸，预览环境保留小幅留白 */
+  --safe-top:max(env(safe-area-inset-top, 0px), 20px);
+  --safe-bottom:max(env(safe-area-inset-bottom, 0px), 24px);
   --safe-x:20px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -491,8 +491,10 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 .expiry-mini-row{display:flex;align-items:center;gap:var(--sp-3);background:rgba(255,255,255,.82);border-radius:var(--radius-card);padding:var(--pad-card);font-size:16px;color:#6B5B42}
 .expiry-mini-row .em-ico{width:40px;height:40px;border-radius:11px;background:transparent;display:grid;place-items:center;flex:none;font-size:22px}
 .expiry-mini-row .em-ico .food-ico{width:20px;height:20px}
-.expiry-mini-row .em-name{flex:1;font-weight:600}
-.expiry-mini-row .em-meta{font-size:15px;opacity:.78}
+.expiry-mini-row .em-name{flex:1;min-width:0;display:flex;align-items:center;gap:5px}
+.expiry-mini-row .em-name .brand-badge{flex:none;max-width:72px;overflow:hidden;text-overflow:ellipsis}
+.expiry-mini-row .em-name .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.expiry-mini-row .em-meta{font-size:14px;opacity:.8;flex:none;max-width:40%;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .expiry-none{font-size:15px;color:#9A8768;padding:8px 0}
 .expiry-more{border:0;background:none;color:#8A7250;font-size:16px;font-weight:700;min-height:38px;padding:6px 2px 0;text-align:center}
 

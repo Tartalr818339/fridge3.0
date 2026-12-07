@@ -138,7 +138,11 @@
   }
   function foodVisual(item, name, fallback) {
     const n = name || (item && item.name) || '';
-    const src = (item && item.iconImg) || (window.FreshStyleIcon && window.FreshStyleIcon.get(n));
+    // 商品全名优先用 SKU 映射还原成通用食材名，再查图标
+    const prod = PRODUCTS.find(p => p.name === n || p.name.includes(n) || n.includes(p.name));
+    const mapped = prod && PRODUCT_MAPPING[prod.sku];
+    const src = (item && item.iconImg) || (window.FreshStyleIcon && window.FreshStyleIcon.get(n))
+      || (mapped && window.FreshStyleIcon && window.FreshStyleIcon.get(mapped));
     return src ? `<img src="${esc(src)}" class="food-img" alt="" />` : foodIcon(n, fallback || (item && item.icon));
   }
   function shiftISO(value, days) {
@@ -702,7 +706,7 @@
           </div>
           <div class="expiry-list-mini">
             ${shown.length ? shown.map(i => `<div class="expiry-mini-row">
-              <span class="em-ico">${foodVisual(i, i.name, i.icon)}</span><span class="em-name">${brandTag(i.brand || brandFor(i.name))}${esc(i.name)}</span>
+              <span class="em-ico">${foodVisual(i, i.name, i.icon)}</span><span class="em-name">${brandTag(i.brand || brandFor(i.name))}<span class="nm">${esc(i.name)}</span></span>
               <span class="em-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${i.quantity}${esc(i.unit)}</span>${priorityTag(i)}
             </div>`).join('') : '<div class="expiry-none">这个范围内没有快到期的食材</div>'}
             ${dayItems.length > 4 ? `<button class="expiry-more" data-action="expiry-all">查看全部 ${dayItems.length} 件 ›</button>` : ''}
