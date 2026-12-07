@@ -702,13 +702,13 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
   body{padding:0;gap:0;background:#F7FAF8;justify-content:flex-start}
   .app-stage{width:100%}
   .phone-frame{width:100vw;height:100dvh;border:none;border-radius:0;box-shadow:none}
-  .app-content{padding:calc(env(safe-area-inset-top, 0px) + 58px) 16px calc(env(safe-area-inset-bottom, 0px) + 128px)}
+  .app-content{padding:calc(env(safe-area-inset-top, 0px) + 58px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 128px) calc(env(safe-area-inset-left, 0px) + 16px)}
   .app-content.has-dock{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 190px)}
-  .app-topbar{height:calc(58px + env(safe-area-inset-top, 0px));padding-top:env(safe-area-inset-top, 0px)}
-  .app-tabbar{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 8px);height:calc(70px + env(safe-area-inset-bottom, 0px))}
+  .app-topbar{height:calc(58px + env(safe-area-inset-top, 0px));padding:env(safe-area-inset-top, 0px) calc(env(safe-area-inset-right, 0px) + 18px) 0 calc(env(safe-area-inset-left, 0px) + 18px)}
+  .app-tabbar{padding:0 calc(env(safe-area-inset-right, 0px) + 6px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 6px);height:calc(70px + env(safe-area-inset-bottom, 0px))}
   .app-outer-bar{display:none}
-  .modal-overlay{padding:12px}
-  .modal-card{max-width:100%;border-radius:18px;padding:18px}
+  .modal-overlay{padding:calc(env(safe-area-inset-top, 0px) + 12px) calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 12px) calc(env(safe-area-inset-left, 0px) + 12px)}
+  .modal-card{max-width:100%;border-radius:18px;padding:18px;max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px)}
   .help-fab{right:16px;bottom:calc(86px + env(safe-area-inset-bottom, 0px));min-height:38px;padding:5px 10px;font-size:13px}
   .phone-frame.has-dock .help-fab{bottom:calc(178px + env(safe-area-inset-bottom, 0px))}
   .tb-actions{gap:6px}
@@ -726,9 +726,15 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
   .mac-primary{min-height:34px;padding:7px 8px;font-size:14px}
   .mac-photo{font-size:13px}
   .tour-card{padding:16px}
-  .intro-skip{top:18px;right:18px}
+  .intro-skip{top:calc(env(safe-area-inset-top, 0px) + 18px);right:calc(env(safe-area-inset-right, 0px) + 18px)}
   .brand-fridge{width:150px;height:190px}
   .intro-brand h1{font-size:36px}
+  /* 悬浮层 / 弹层安全区 */
+  .toast-root{top:calc(env(safe-area-inset-top, 0px) + 22px)}
+  .auth-root{padding:calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-right, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px) calc(env(safe-area-inset-left, 0px) + 20px)}
+  .bf-foods{padding-top:env(safe-area-inset-top, 0px)}
+  .intro-brand{padding-bottom:env(safe-area-inset-bottom, 0px)}
+  .dock-root{padding-left:calc(env(safe-area-inset-left, 0px) + 16px);padding-right:calc(env(safe-area-inset-right, 0px) + 16px)}
 }
 @media(max-height:860px) and (min-width:521px){
   .phone-frame{height:calc(100vh - 92px)}
@@ -761,7 +767,12 @@ h1,h2,h3,h4,h5{font-weight:700;letter-spacing:-.01em}
 
 .sf-config{margin:6px 0}
 .sf-tip{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 14px}
-.shop-platforms{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.shop-platforms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.shop-platform{display:flex;align-items:center;gap:9px;min-width:0;min-height:54px;padding:10px 11px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px rgba(20,50,30,.04);text-align:left;transition:.18s}
+.shop-platform:active{transform:scale(.98);border-color:var(--green);background:var(--green-soft)}
+.sp-logo{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.10)}
+.sp-name{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-go{flex:none;font-size:16px;color:var(--muted)}
 .shop-textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:15px;line-height:1.6;resize:vertical;background:var(--paper);color:var(--ink);margin-bottom:14px}
 
 /* 到期筛选：四项等宽，避免最后一项被裁切 */

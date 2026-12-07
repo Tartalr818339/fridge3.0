@@ -1058,10 +1058,10 @@
 
   function showShopSyncModal() {
     const platforms = [
-      { name: '淘宝闪购', url: 'https://h5.m.taobao.com/' },
-      { name: '朴朴超市', url: 'https://www.pupumall.com/' },
-      { name: '美团买菜', url: 'https://i.meituan.com/' },
-      { name: '京东到家', url: 'https://daojia.jd.com/' }
+      { name: '淘宝闪购', icon: '淘', color: '#FF6A00', url: 'https://h5.m.taobao.com/' },
+      { name: '朴朴超市', icon: '朴', color: '#009944', url: 'https://www.pupumall.com/' },
+      { name: '美团买菜', icon: '美', color: '#FFD100', dark: true, url: 'https://i.meituan.com/' },
+      { name: '京东到家', icon: '京', color: '#E1251B', url: 'https://daojia.jd.com/' }
     ];
     modalRoot.innerHTML = `<div class="modal-overlay" data-action="close-modal">
       <div class="modal-card" data-stop="1">
@@ -1071,7 +1071,11 @@
           <button class="al-close" data-action="close-modal" aria-label="关闭">${ICON.x}</button>
         </div>
         <div class="shop-platforms">
-          ${platforms.map(p => `<button class="mini-btn" data-action="shop-open" data-url="${esc(p.url)}">${esc(p.name)} ↗</button>`).join('')}
+          ${platforms.map(p => `<button class="shop-platform" data-action="shop-open" data-url="${esc(p.url)}">
+            <span class="sp-logo" style="background:${p.color};${p.dark ? 'color:#1E3228' : ''}">${p.icon}</span>
+            <span class="sp-name">${esc(p.name)}</span>
+            <span class="sp-go">↗</span>
+          </button>`).join('')}
         </div>
         <p class="sf-tip">目前没有平台官方订单接口授权，无法直接读取第三方订单。请在平台下单后复制商品清单（每行一样），粘贴到下面即可自动入库。</p>
         <textarea id="shop-order-text" class="shop-textarea" placeholder="鲜鸡蛋 6枚&#10;全脂牛奶 2盒&#10;可乐 1瓶"></textarea>
