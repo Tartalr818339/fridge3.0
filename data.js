@@ -312,7 +312,8 @@ const STATE = {
   autoRestockAsked: false, // 自动补货提醒是否已询问
   aiDish: null,
   lastRecognized: null,    // 最近识别：{ source, at, items:[{name,qty,unit}] }
-  focusLayer: null
+  focusLayer: null,
+  fontScale: 1             // 字体大小倍率：0.9 小 / 1 标准 / 1.1 大
 };
 
 /* ---------- 手动/语音/拍照 添加食材：名称 → 图标/默认层 ---------- */

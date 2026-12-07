@@ -136,6 +136,17 @@
   function brandTag(brand) {
     return `<span class="brand-badge">${esc(brand || '鲜知精选')}</span>`;
   }
+  const FONT_SCALE_KEY = 'freshSense3.fontScale';
+  function applyFontScale() {
+    const v = Number(STATE.fontScale) || 1;
+    document.documentElement.style.setProperty('--font-scale', String(v));
+  }
+  function setFontScale(v) {
+    STATE.fontScale = v;
+    safeStore.set(FONT_SCALE_KEY, String(v));
+    applyFontScale();
+    schedulePersist();
+  }
   function foodVisual(item, name, fallback) {
     const n = name || (item && item.name) || '';
     // 明确关键词优先，避免商品全名/别名匹配串到别的食材图标
@@ -216,6 +227,7 @@
       expiryDay: STATE.expiryDay,
       fridgeModel: STATE.fridgeModel,
       autoRestockAsked: STATE.autoRestockAsked,
+      fontScale: STATE.fontScale,
       appPage: STATE.appPage === 'login' ? 'home' : STATE.appPage,
       savedAt: Date.now()
     };
@@ -238,6 +250,7 @@
       if (Array.isArray(s.cart)) STATE.cart = s.cart.map(x => ({ ...x }));
       if (Array.isArray(s.checked)) STATE.checked = new Set(s.checked);
       if (s.device) STATE.device = { ...STATE.device, ...s.device };
+      if (s.fontScale) { STATE.fontScale = Number(s.fontScale) || 1; applyFontScale(); }
       if (typeof s.expiryDay === 'number') STATE.expiryDay = s.expiryDay;
       if (s.fridgeModel) STATE.fridgeModel = s.fridgeModel;
       if (typeof s.autoRestockAsked === 'boolean') STATE.autoRestockAsked = s.autoRestockAsked;
@@ -350,7 +363,7 @@
     root.className = 'auth-root active';
     root.innerHTML = `
       <div class="auth-card">
-        <div class="auth-logo">🥬</div>
+        <div class="auth-logo"><img src="./assets/logo.png" alt="鲜知" /></div>
         <h1>鲜知 <span>FreshSense</span></h1>
         <p class="auth-sub">登录你的账号，冰箱数据自动保存</p>
         <div class="auth-tabs">
@@ -709,8 +722,11 @@
           </div>
           <div class="expiry-list-mini">
             ${shown.length ? shown.map(i => `<div class="expiry-mini-row">
-              <span class="em-ico">${foodVisual(i, i.name, i.icon)}</span><span class="em-name">${brandTag(i.brand || brandFor(i.name))}<span class="nm">${esc(i.name)}</span></span>
-              <span class="em-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${i.quantity}${esc(i.unit)}</span>${priorityTag(i)}
+              <span class="em-ico">${foodVisual(i, i.name, i.icon)}</span>
+              <div class="em-body">
+                <div class="em-name">${brandTag(i.brand || brandFor(i.name))}<span class="nm">${esc(i.name)}</span>${priorityTag(i)}</div>
+                <div class="em-meta">${i.remainingDays === 0 ? '已过期' : '还剩 ' + i.remainingDays + ' 天'} · ${i.quantity}${esc(i.unit)}</div>
+              </div>
             </div>`).join('') : '<div class="expiry-none">这个范围内没有快到期的食材</div>'}
             ${dayItems.length > 4 ? `<button class="expiry-more" data-action="expiry-all">查看全部 ${dayItems.length} 件 ›</button>` : ''}
           </div>
@@ -911,6 +927,7 @@
       <div class="setting-row"><span class="sr-ico">⚙️</span><div><div class="sr-title">系统版本</div><div class="sr-sub">${esc(d.firmware)} · ${d.firmwareLatest ? '已是最新版本' : '有可用更新'}</div></div></div>
       <div class="setting-row"><span class="sr-ico">🧊</span><div><div class="sr-title">冰箱型号</div><div class="sr-sub">${esc(currentModel().name)} · ${currentLayers().length} 个分区</div></div><button class="mini-btn" data-action="fridge-model">更换</button></div>
       <div class="setting-row"><span class="sr-ico">🌐</span><div><div class="sr-title">语言 / Language</div><div class="sr-sub">${window.I18n && window.I18n.getLang() === 'en' ? 'English · 点此切换中文' : '中文 · Tap for English'}</div></div><button class="mini-btn" data-action="toggle-lang">${window.I18n && window.I18n.getLang() === 'en' ? '中文' : 'English'}</button></div>
+      <div class="setting-row"><span class="sr-ico">🔤</span><div><div class="sr-title">字体大小</div><div class="sr-sub">按你的手机屏幕调整显示大小</div></div><button class="mini-btn" data-action="font-size-cycle">${STATE.fontScale <= 0.95 ? '小' : STATE.fontScale >= 1.1 ? '大' : '标准'}</button></div>
       <div class="setting-row"><span class="sr-ico">🧭</span><div><div class="sr-title">新手教程</div><div class="sr-sub">重新查看核心功能引导</div></div><button class="mini-btn" data-action="tour-restart">查看</button></div>
       <div class="setting-row"><span class="sr-ico">👤</span><div><div class="sr-title">账号</div><div class="sr-sub">${esc(ACCT && ACCT.current() ? ACCT.current() : '未登录')} · 数据已保存在本机</div></div><button class="mini-btn" data-action="logout">退出登录</button></div>`;
   }
@@ -3013,6 +3030,15 @@
         return;
       }
       if (a === 'tour-restart') { closeModal(); setTimeout(() => startTour(), 120); return; }
+      if (a === 'font-size-cycle') {
+        const steps = [0.9, 1, 1.1];
+        const cur = steps.findIndex(s => Math.abs(s - Number(STATE.fontScale)) < 0.02);
+        const next = steps[(cur + 1) % steps.length];
+        setFontScale(next);
+        renderApp();
+        toast(`字体已切换为${next <= 0.95 ? '小' : next >= 1.1 ? '大' : '标准'}`);
+        return;
+      }
       if (a === 'daily-expiry-known') { closeModal(); return; }
       if (a === 'daily-expiry-view-all') {
         closeModal();
@@ -3269,6 +3295,9 @@
     }, 120);
   } catch (e) {}
   autoLoadSfKey();
+  const savedFontScale = Number(safeStore.get(FONT_SCALE_KEY));
+  if (savedFontScale >= 0.8 && savedFontScale <= 1.3) STATE.fontScale = savedFontScale;
+  applyFontScale();
   refreshTodayAndItems();
   renderApp();
   setTimeout(checkExpiryNotifications, 1200);
