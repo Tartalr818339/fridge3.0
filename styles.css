@@ -12,8 +12,8 @@
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px;
   --pad-card:14px; --gap-block:12px; --radius-card:14px;
   /* iOS 安全区：真机由 env 提供状态栏/Home Indicator 尺寸，上下按需求微调 */
-  --safe-top:calc(max(env(safe-area-inset-top, 0px), 8px) + 20px);
-  --safe-bottom:calc(max(env(safe-area-inset-bottom, 0px), 8px) + 5px);
+  --safe-top:calc(max(env(safe-area-inset-top, 0px), 8px) + 28px);
+  --safe-bottom:calc(max(env(safe-area-inset-bottom, 0px), 8px) + 9px);
   --safe-x:20px;
   --topbar-h:50px;
   --tabbar-h:60px;
